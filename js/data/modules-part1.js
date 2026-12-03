@@ -61,49 +61,55 @@ export const MODULES_PART_1 = [
         id: 'm1_c1',
         pl: 'Zwykle zaczynam pracę o ósmej, ale w tym tygodniu zaczynam później.',
         en: "I usually start work at eight, but I'm starting later this week.",
-        chunk: "usually start ... I'm starting later",
+        chunk: "usually start ... I'm starting",
+        pattern: 'Present Simple (stały nawyk) + but + Present Continuous (wyjątek)',
         context: 'Rozmowa',
-        tip: 'Stały nawyk (Simple) kontra wyjątek w tym tygodniu (Continuous).'
+        why: 'Pierwsza część to stała rutyna („usually”), więc Present Simple (start). Druga to tymczasowy wyjątek („this week”), dlatego przechodzimy na Present Continuous (I’m starting). Przysłówek „usually” stoi PRZED czasownikiem.'
       },
       {
         id: 'm1_c2',
         pl: 'Rozumiem, o co ci chodzi, ale potrzebuję jeszcze chwili do namysłu.',
         en: 'I understand what you mean, but I need a moment to think.',
-        chunk: 'understand ... need a moment',
+        chunk: 'understand ... need',
+        pattern: 'Czasowniki stanu (understand / need) → zawsze Present Simple',
         context: 'Rozmowa',
-        tip: 'Oba czasowniki to czasowniki stanu — bez -ing!'
+        why: 'Mimo że mówisz o tej chwili, „understand” i „need” opisują stan umysłu/potrzebę, a nie widoczną czynność — w angielskim nie dodajemy do nich -ing (nigdy „I’m understanding” ani „I’m needing”).'
       },
       {
         id: 'm1_c3',
         pl: 'Obecnie pracuję nad swoim angielskim, bo chcę zdać egzamin B1.',
         en: "I'm currently working on my English because I want to pass the B1 exam.",
         chunk: "currently working on ... want to pass",
+        pattern: 'Present Continuous (projekt teraz) + because + want to (stan)',
         context: 'Egzamin B1',
-        tip: 'Świetne gotowe zdanie na start części Speaking Part 1!'
+        why: '„Obecnie pracuję nad projektem” trwa tymczasowo w tym okresie → Present Continuous (I’m currently working on). Natomiast „want” to czasownik stanu, więc zostaje w Present Simple (I want, nie I’m wanting).'
       },
       {
         id: 'm1_c4',
         pl: 'Czy często podróżujesz służbowo?',
         en: 'Do you often travel for work?',
         chunk: 'Do you often travel',
+        pattern: 'Do + osoba + przysłówek (often) + czasownik (Present Simple)',
         context: 'Praca / Mail',
-        tip: 'W pytaniu o częstotliwość zawsze używamy Do/Does.'
+        why: 'Pytasz o powtarzający się nawyk („często”), więc pytanie otwierasz przez „Do” (nie „Are”). Słowo „often” wstawiamy zawsze PRZED głównym czasownikiem (often travel, nie travel often).'
       },
       {
         id: 'm1_c5',
         pl: 'Przepraszam, teraz nie mogę rozmawiać — prowadzę spotkanie.',
         en: "Sorry, I can't talk right now — I'm running a meeting.",
         chunk: "I'm running a meeting",
+        pattern: "can't + bezokolicznik  |  am/is/are + -ing (w tej sekundzie)",
         context: 'Praca / Mail',
-        tip: '„Run a meeting” brzmi naturalniej niż dosłowne „lead a meeting”.'
+        why: 'Spotkanie trwa dokładnie w tej sekundzie („right now”), więc obowiązkowo Present Continuous (I’m running). W naturalnym angielskim spotkania się „run” (prowadzi), a nie dosłownie „lead”.'
       },
       {
         id: 'm1_c6',
         pl: 'Ten system nie działa tak dobrze, jak powinien.',
         en: "This system doesn't work as well as it should.",
         chunk: "doesn't work",
+        pattern: "rzecz w l.poj. (it) + doesn't + czysta forma czasownika",
         context: 'Praca / Mail',
-        tip: 'Dla „this system” (= it) przeczenie to doesn’t + czysta forma.'
+        why: '„This system” to 3. osoba liczby pojedynczej (= it), więc przeczenie w Present Simple tworzymy przez „doesn’t” + czystą formę bez -s (doesn’t work, nigdy don’t work ani doesn’t works).'
       }
     ],
     quiz: [
@@ -147,19 +153,22 @@ export const MODULES_PART_1 = [
         pl: 'W tym tygodniu pracuję zdalnie.',
         en: "I'm working from home this week.",
         tokens: ["I'm", 'working', 'from', 'home', 'this', 'week.'],
-        hint: 'Zacznij od „I’m working...” — sytuacja tymczasowa.'
+        hint: 'Szyk: 1. Kto + co robi (I’m working) → 2. Skąd (from home) → 3. Kiedy (this week).',
+        why: 'W angielskim czas (this week) stawiamy najczęściej na samym końcu zdania, a nie na początku jak po polsku. Ponieważ to sytuacja tymczasowa, używamy Present Continuous (I’m working).'
       },
       {
         pl: 'Czy często rozmawiasz po angielsku w pracy?',
         en: 'Do you often speak English at work?',
         tokens: ['Do', 'you', 'often', 'speak', 'English', 'at', 'work?'],
-        hint: 'Pytanie o nawyk: Do + osoba + przysłówek + czasownik.'
+        hint: 'Szyk pytania: Do + osoba + przysłówek (often) + czasownik + co + gdzie.',
+        why: 'Pytanie o rutynę zawsze zaczyna się od „Do + you”. Przysłówek „often” wchodzi PRZED czasownik „speak”, a miejsce („at work”) ląduje na końcu zdania.'
       },
       {
         pl: 'Ona nie potrzebuje teraz naszej pomocy.',
         en: "She doesn't need our help right now.",
         tokens: ['She', "doesn't", 'need', 'our', 'help', 'right', 'now.'],
-        hint: '„Need” to czasownik stanu, więc użyj „doesn’t need”.'
+        hint: 'Szyk: Osoba + doesn’t + czasownik (need) + dopełnienie + czas (right now).',
+        why: '„Need” to czasownik stanu (bez -ing), więc przeczenie dla „she” to „doesn’t need”. Określenie czasu „right now” naturalnie zamyka zdanie.'
       }
     ],
     speaking: {
@@ -264,48 +273,54 @@ export const MODULES_PART_1 = [
         pl: 'Kiedy jechałem do pracy, utknąłem w dużym korku.',
         en: 'While I was driving to work, I got stuck in heavy traffic.',
         chunk: 'was driving ... got stuck',
+        pattern: 'While + Past Continuous (tło), osoba + Past Simple (zdarzenie)',
         context: 'Rozmowa',
-        tip: '„Get stuck in heavy traffic” to super naturalna fraza z życia.'
+        why: 'Jazda była dłuższym tłem → po „While” dajemy Past Continuous (was driving). Utknąłem w jednym momencie → Past Simple (got stuck). „Heavy traffic” to naturalna kolokacja (nie „big traffic”).'
       },
       {
         id: 'm2_c2',
         pl: 'Nie widziałem Twojej wiadomości, bo byłem na spotkaniu.',
         en: "I didn't see your message because I was in a meeting.",
-        chunk: "didn't see ... was in a meeting",
+        chunk: "didn't see ... was",
+        pattern: "didn't + 1. forma (see)  |  byłem = I was",
         context: 'Praca / Mail',
-        tip: 'Po „didn’t” ZAWSZE 1. forma (see, nie saw!).'
+        why: 'Operator „didn’t” przejmuje cały czas przeszły, więc czasownik wraca do 1. formy: „didn’t see” (nigdy „didn’t saw”!). Dla „być” w przeszłości używamy bezpośrednio „I was”.'
       },
       {
         id: 'm2_c3',
         pl: 'Rozmawialiśmy o budżecie, kiedy nagle padł internet.',
         en: 'We were talking about the budget when the internet suddenly went down.',
         chunk: 'were talking ... went down',
+        pattern: 'Past Continuous (tło) + when + Past Simple (nagłe przerwanie)',
         context: 'Praca / Mail',
-        tip: '„Go down” świetnie opisuje awarię internetu lub systemu.'
+        why: 'Rozmowa trwała w tle (were talking), a awaria nagle ją przerwała (when ... went down). Zapamiętaj schemat: dłuższe tło (were + -ing), potem „when” + krótkie wydarzenie (2. forma).'
       },
       {
         id: 'm2_c4',
         pl: 'O której wczoraj wyszedłeś z biura?',
         en: 'What time did you leave the office yesterday?',
         chunk: 'What time did you leave',
+        pattern: 'What time + did + osoba + 1. forma (leave) + kiedy (na końcu)',
         context: 'Rozmowa',
-        tip: 'Leave → left (w pytaniu z did wraca do „leave”).'
+        why: 'Pytanie o konkretny moment w przeszłości budujemy przez „did + 1. forma” (leave, nie left). Słowo „yesterday” po angielsku ląduje naturalnie na samym końcu zdania.'
       },
       {
         id: 'm2_c5',
         pl: 'W sobotę spotkałem się ze znajomymi i poszliśmy na kolację.',
         en: 'On Saturday, I met up with some friends and we went out for dinner.',
-        chunk: 'met up with ... went out for dinner',
+        chunk: 'met up with ... went out',
+        pattern: 'Dwa zdarzenia po kolei → oba w Past Simple (2. forma)',
         context: 'Rozmowa',
-        tip: '„Meet up with friends” brzmi dużo naturalniej niż samo „meet friends”.'
+        why: 'Zdarzenia następują jedno po drugim w zamkniętym czasie (On Saturday), więc oba dostają 2. formę (meet → met, go → went). Z dniami tygodnia zawsze używamy przyimka „On” (On Saturday).'
       },
       {
         id: 'm2_c6',
         pl: 'Na początku byłem trochę zdenerwowany, ale wszystko poszło gładko.',
         en: 'At first I was a bit nervous, but everything went smoothly.',
         chunk: 'At first ... went smoothly',
+        pattern: 'Opis stanu (was) + but + rezultat (Past Simple: went)',
         context: 'Egzamin B1',
-        tip: 'Idealne zdanie do opowiadania historii (Writing Part 2 i Speaking).'
+        why: '„At first” wprowadza kontrast z początkiem sytuacji, a „everything” łączy się z czasownikiem w liczbie pojedynczej (went). Przysłówek „smoothly” opisuje, JAK coś poszło (nie przymiotnik „smooth”).'
       }
     ],
     quiz: [
@@ -345,19 +360,22 @@ export const MODULES_PART_1 = [
         pl: 'Kiedy wracałem do domu, zadzwonił mój brat.',
         en: 'While I was walking home, my brother called me.',
         tokens: ['While', 'I', 'was', 'walking', 'home,', 'my', 'brother', 'called', 'me.'],
-        hint: 'Tło z „While + was walking”, nagłe zdarzenie „called”.'
+        hint: 'Szyk: While + tło (I was walking home), + kto przerwał (my brother called me).',
+        why: 'Po „While” stawiamy dłuższą czynność w tle (was walking). Druga część musi zaczynać się od osoby, która wykonała akcję (my brother called me — po angielsku podmiot zawsze stoi przed czasownikiem, nigdy „called my brother”).'
       },
       {
         pl: 'Nie rozumiałem pierwszego pytania.',
         en: "I didn't understand the first question.",
         tokens: ['I', "didn't", 'understand', 'the', 'first', 'question.'],
-        hint: 'Po „didn’t” użyj czystej formy „understand”.'
+        hint: 'Szyk: Osoba + didn’t + 1. forma (understand) + dopełnienie.',
+        why: 'Po „didn’t” czasownik wraca do podstawowej formy (understand). Przed liczebnikiem porządkowym („pierwsze”) zawsze stawiamy przedimek „the” (the first question).'
       },
       {
         pl: 'Gdzie kupiłeś tę kurtkę?',
         en: 'Where did you buy that jacket?',
         tokens: ['Where', 'did', 'you', 'buy', 'that', 'jacket?'],
-        hint: 'Pytanie szczegółowe: Where + did + you + 1. forma.'
+        hint: 'Szyk pytania: Słowo pytające (Where) + did + osoba + 1. forma + rzecz.',
+        why: 'Angielskie pytania szczegółowe trzymają żelazny szyk: Where → did → you → buy (1. forma po did!).'
       }
     ],
     speaking: {
@@ -462,48 +480,54 @@ export const MODULES_PART_1 = [
         pl: 'Właśnie sprawdziłem maila i widzę Twoją wiadomość.',
         en: "I've just checked my inbox and I can see your message.",
         chunk: "I've just checked",
+        pattern: "have + just + 3. forma (świeży efekt teraz)",
         context: 'Praca / Mail',
-        tip: '„Just” stawiamy między have/has a 3. formą.'
+        why: 'Coś stało się dosłownie przed chwilą i efekt jest widoczny teraz („widzę wiadomość”) → Present Perfect. Słowo „just” wchodzi zawsze między „have” a 3. formę (I’ve just checked).'
       },
       {
         id: 'm3_c2',
         pl: 'Mieszkam w tym mieście od pięciu lat.',
         en: "I've lived in this city for five years.",
         chunk: "I've lived ... for five years",
+        pattern: 'Present Perfect + FOR + długość okresu (five years)',
         context: 'Rozmowa',
-        tip: 'Nie używaj Present Simple („I live”) z „for/since”!'
+        why: 'Zaczęło się w przeszłości i trwa do dziś — po polsku mówimy „mieszkam”, ale po angielsku NIE wolno użyć „I live” z „for/since”. Dla odcinka czasu („pięć lat”) wybieramy „for”, nie „since”.'
       },
       {
         id: 'm3_c3',
         pl: 'Czy kiedykolwiek próbowałeś uczyć się metodą shadowingu?',
         en: 'Have you ever tried learning with the shadowing method?',
         chunk: 'Have you ever tried',
+        pattern: 'Have + osoba + ever + 3. forma (doświadczenie życiowe)',
         context: 'Rozmowa',
-        tip: '„Have you ever + 3. forma” to klasyk rozmów i B1 Speaking.'
+        why: 'Pytanie o doświadczenie z całego życia bez konkretnej daty („kiedykolwiek”) wymaga Present Perfect. Po „try” w znaczeniu „spróbować czegoś jako eksperyment” naturalnie stawiamy -ing (tried learning).'
       },
       {
         id: 'm3_c4',
         pl: 'Jeszcze nie podjąłem ostatecznej decyzji.',
         en: "I haven't made a final decision yet.",
         chunk: "haven't made ... yet",
+        pattern: "haven't + 3. forma + ... + yet (na samym końcu)",
         context: 'Praca / Mail',
-        tip: 'Kolokacja: „make a decision” (nie „do a decision”).'
+        why: 'Brak rezultatu do teraz („jeszcze nie”) → Present Perfect z „yet” ZAWSZE na końcu zdania. Po angielsku decyzję się „make” (make a decision), nigdy „do”.'
       },
       {
         id: 'm3_c5',
         pl: 'Pracuję w tej firmie od zeszłego września.',
         en: "I've worked for this company since last September.",
         chunk: "I've worked ... since",
+        pattern: 'Present Perfect + SINCE + konkretny punkt startu',
         context: 'Praca / Mail',
-        tip: 'Konkretny miesiąc/rok/dzień = SINCE.'
+        why: 'Praca zaczęła się w przeszłości i nadal trwa → Present Perfect (I’ve worked). Ponieważ podajesz dokładny moment startu („zeszły wrzesień”), używasz „since” (nie „for” ani „from”).'
       },
       {
         id: 'm3_c6',
         pl: 'Już wysłałem im zaktualizowaną ofertę.',
         en: "I've already sent them the updated offer.",
         chunk: "I've already sent",
+        pattern: 'have + already + 3. forma (liczy się efekt, nie godzina)',
         context: 'Praca / Mail',
-        tip: 'Efekt liczy się teraz (oferta jest u nich), nie dokładna godzina.'
+        why: 'Nie podajesz dokładnej godziny ani dnia — ważne, że oferta jest już u nich teraz → Present Perfect. „Already” stoi między „have” a 3. formą (I’ve already sent).'
       }
     ],
     quiz: [
@@ -543,19 +567,22 @@ export const MODULES_PART_1 = [
         pl: 'Jeszcze nie rozmawiałem z moim szefem.',
         en: "I haven't spoken to my boss yet.",
         tokens: ['I', "haven't", 'spoken', 'to', 'my', 'boss', 'yet.'],
-        hint: '„Yet” idzie zawsze na sam koniec przeczenia.'
+        hint: 'Szyk: Osoba + haven’t + 3. forma (spoken) + z kim (to...) + yet (na końcu).',
+        why: 'W polskim „jeszcze” stoi na początku, ale w angielskim „yet” idzie zawsze na sam koniec przeczenia. Mówimy też „speak TO someone” (nie „with” w tym podstawowym szyku).'
       },
       {
         pl: 'Czy kiedykolwiek byłeś w Szkocji?',
         en: 'Have you ever been to Scotland?',
         tokens: ['Have', 'you', 'ever', 'been', 'to', 'Scotland?'],
-        hint: 'Pamiętaj o przyimku „to” po „been”.'
+        hint: 'Szyk: Have + osoba + ever + been + to + miejsce.',
+        why: 'W pytaniu o doświadczenia „ever” wchodzi między osobę a 3. formę (Have you ever been). Z „been” łączymy przyimek „to” (kierunek wizyty), nie „in”.'
       },
       {
         pl: 'Znam go od trzech lat.',
         en: "I've known him for three years.",
         tokens: ["I've", 'known', 'him', 'for', 'three', 'years.'],
-        hint: 'Odcinek czasu (trzy lata) wymaga „for”.'
+        hint: 'Szyk: I’ve + 3. forma (known) + kogo + for + okres czasu.',
+        why: 'Znajomość trwa od przeszłości do dziś → Present Perfect (I’ve known). „Three years” to długość okresu, dlatego stawiamy „for”, a nie „since”.'
       }
     ],
     speaking: {
@@ -660,48 +687,54 @@ export const MODULES_PART_1 = [
         pl: 'Nie martw się, sprawdzę to i zaraz się odezwę.',
         en: "Don't worry, I'll check it and get back to you shortly.",
         chunk: "I'll check ... get back to you",
+        pattern: "Obietnica / reakcja teraz → I'll + 1. forma",
         context: 'Praca / Mail',
-        tip: '„Get back to someone” to podstawowy zwrot w codziennych mailach.'
+        why: 'Składasz szybką obietnicę w trakcie rozmowy → „I’ll” (nie „going to”). Jedno „I’ll” obsługuje oba czasowniki połączone przez „and” (check and get back).'
       },
       {
         id: 'm4_c2',
         pl: 'W przyszłym roku zamierzam podejść do egzaminu B1.',
         en: "I'm going to take the B1 exam next year.",
         chunk: "I'm going to take",
+        pattern: 'Zamiar podjęty wcześniej → am/is/are + going to + czasownik',
         context: 'Egzamin B1',
-        tip: '„Take an exam” (zdawać/podejść), „pass an exam” (zdać z wynikiem pozytywnym).'
+        why: 'To nie spontaniczny pomysł z tej sekundy, tylko wcześniej przemyślany zamiar → „going to”. Uwaga na czasownik: „take an exam” = podejść do egzaminu, „pass” = zdać.'
       },
       {
         id: 'm4_c3',
         pl: 'W piątek po południu spotykam się ze znajomymi na kolacji.',
         en: "I'm meeting some friends for dinner on Friday evening.",
         chunk: "I'm meeting ... on Friday",
+        pattern: 'Umówiony termin w kalendarzu → Present Continuous + czas',
         context: 'Rozmowa',
-        tip: 'Konkretny plan towarzyski z terminem = Present Continuous.'
+        why: 'Skoro spotkanie jest już ustalone na konkretny dzień, angielski brzmi najbardziej naturalnie w Present Continuous (I’m meeting), a nie sztywnym „I will meet”.'
       },
       {
         id: 'm4_c4',
         pl: 'Dam Ci znać, jak tylko dostanę potwierdzenie.',
         en: "I'll let you know as soon as I get confirmation.",
         chunk: "I'll let you know as soon as I get",
+        pattern: "I'll + czasownik + as soon as + Present Simple (BEZ will!)",
         context: 'Praca / Mail',
-        tip: 'Uwaga! Po „as soon as” dajemy Present Simple („I get”), nigdy „will get”.'
+        why: 'Złota reguła angielskiego: po spójnikach czasu (as soon as, when, until) NIGDY nie wstawiamy „will”, mimo że mówimy o przyszłości — dajemy Present Simple („I get”, nie „I will get”).'
       },
       {
         id: 'm4_c5',
         pl: 'Myślę, że ta zmiana bardzo nam pomoże.',
         en: 'I think this change will really help us.',
         chunk: 'I think ... will',
+        pattern: 'Opinia / przewidywanie (I think) + will + czasownik',
         context: 'Rozmowa',
-        tip: 'Po „I think / I’m sure / probably” do przewidywań naturalnie pasuje „will”.'
+        why: 'Gdy wyrażasz własną prognozę lub przeczucie po „I think / I’m sure / probably”, zawsze wybierasz „will”. Słowo „really” wzmacnia czasownik i stoi tuż przed „help”.'
       },
       {
         id: 'm4_c6',
         pl: 'To nie zajmie długo — maksymalnie dziesięć minut.',
         en: "It won't take long — ten minutes at most.",
         chunk: "It won't take long",
+        pattern: "Przeczenie od will → won't + 1. forma",
         context: 'Rozmowa',
-        tip: '„Won’t” wymawiamy [wəʊnt] — nie myl z „want”!'
+        why: 'Obietnica/zapewnienie na przyszłość w przeczeniu to zawsze „won’t” (= will not) + czysta forma (take). Wymowa: [wəʊnt] — ostrożnie, żeby nie brzmiało jak „want”.'
       }
     ],
     quiz: [
@@ -741,19 +774,22 @@ export const MODULES_PART_1 = [
         pl: 'Odezwę się do Ciebie, jak tylko skończę.',
         en: "I'll get back to you as soon as I finish.",
         tokens: ["I'll", 'get', 'back', 'to', 'you', 'as', 'soon', 'as', 'I', 'finish.'],
-        hint: 'Zacznij od „I’ll get back to you”, a po „as soon as” daj Present Simple.'
+        hint: 'Szyk: Obietnica (I’ll get back to you) + spójnik (as soon as) + Present Simple (I finish).',
+        why: 'Pierwsza część to obietnica („I’ll”), a po „as soon as” angielski zakazuje „will”, więc na końcu stoi proste „I finish”.'
       },
       {
         pl: 'W sobotę rano jedziemy nad jezioro.',
         en: "We're going to the lake on Saturday morning.",
         tokens: ["We're", 'going', 'to', 'the', 'lake', 'on', 'Saturday', 'morning.'],
-        hint: 'Ustalony plan wyjazdu = Present Continuous.'
+        hint: 'Szyk: Kto + plan (We’re going) → dokąd (to the lake) → kiedy (on Saturday morning).',
+        why: 'Ustalony plan wyjazdu wyrażamy przez Present Continuous (We’re going), a określenie czasu („on Saturday morning”) wędruje na koniec zdania.'
       },
       {
         pl: 'To nie będzie łatwe, ale damy radę.',
         en: "It won't be easy, but we'll manage.",
         tokens: ['It', "won't", 'be', 'easy,', 'but', "we'll", 'manage.'],
-        hint: 'Przeczenie od will to „won’t”.'
+        hint: 'Szyk: It + won’t + be + przymiotnik, but + we’ll + czasownik.',
+        why: 'Po „won’t” zawsze musi pojawić się bezokolicznik — tutaj czasownik „be” (won’t be easy), bo „easy” jest przymiotnikiem.'
       }
     ],
     speaking: {
@@ -858,48 +894,54 @@ export const MODULES_PART_1 = [
         pl: 'Nie musisz odpisywać dziś — jutro rano w zupełności wystarczy.',
         en: "You don't have to reply today — tomorrow morning is completely fine.",
         chunk: "don't have to reply",
+        pattern: "Brak obowiązku → don't have to + bezokolicznik",
         context: 'Praca / Mail',
-        tip: 'Brak obowiązku = don’t have to (nigdy mustn’t!).'
+        why: '„Nie musisz” to zawsze „don’t have to”. Gdybyś użył „mustn’t”, brzmiałoby to jak surowy zakaz („nie wolno Ci dziś odpisać!”).'
       },
       {
         id: 'm5_c2',
         pl: 'Czy mógłbyś mi to wyjaśnić jeszcze raz na prostym przykładzie?',
         en: 'Could you explain that to me again with a simple example?',
-        chunk: 'Could you explain that',
+        chunk: 'Could you explain that to me',
+        pattern: 'Uprzejma prośba → Could you + 1. forma (explain + co + to me)',
         context: 'Rozmowa',
-        tip: 'Ratuje w każdej rozmowie i na egzaminie, gdy czegoś nie dosłyszysz.'
+        why: '„Could you...” brzmi dużo uprzejmiej niż „Can you...”. Uwaga na szyk po „explain”: ZAWSZE „explain SOMETHING to ME” (nigdy „explain me something”!).'
       },
       {
         id: 'm5_c3',
         pl: 'Mogę się spóźnić pięć minut przez ruch na drodze.',
         en: 'I might be five minutes late because of the traffic.',
         chunk: 'I might be ... late',
+        pattern: 'Przypuszczenie → might + be + przymiotnik (BEZ „to”)',
         context: 'Praca / Mail',
-        tip: '„Might” = jest szansa / możliwe, że (naturalniejsze niż „maybe I will”).'
+        why: '„Might” oznacza „możliwe, że / może” i łączy się bezpośrednio z czasownikiem „be” (I might be late). Brzmi naturalniej niż szkolne „Maybe I will be late”.'
       },
       {
         id: 'm5_c4',
         pl: 'Nie wolno tu robić zdjęć podczas egzaminu.',
         en: "You mustn't take photos during the exam.",
         chunk: "You mustn't take photos",
+        pattern: "Zakaz / przepis → mustn't + 1. forma (BEZ „to”)",
         context: 'Egzamin B1',
-        tip: 'Zakaz / przepis = mustn’t (częste zadanie w Cambridge PET Reading Part 1!).'
+        why: 'Gdy czegoś zabrania regulamin („nie wolno”), używamy „mustn’t”. Zdjęcia po angielsku zawsze się „take” (take photos, nigdy „do” ani „make”).'
       },
       {
         id: 'm5_c5',
         pl: 'Moim zdaniem powinieneś najpierw skupić się na mówieniu.',
         en: 'In my opinion, you should focus on speaking first.',
         chunk: 'you should focus on',
+        pattern: 'Rada → should + 1. forma (BEZ „to”) + focus ON + -ing',
         context: 'Egzamin B1',
-        tip: 'Bez „to” po should!'
+        why: 'Po czasowniku modalnym „should” nie ma „to” (should focus). Ponadto po przyimku „on” (focus on) czynność zawsze dostaje końcówkę -ing (speaking).'
       },
       {
         id: 'm5_c6',
         pl: 'Czy miałbyś coś przeciwko, gdybym otworzył okno?',
         en: 'Would you mind if I opened the window?',
         chunk: 'Would you mind if I...',
+        pattern: 'Bardzo uprzejma prośba → Would you mind if I + 2. forma (opened)',
         context: 'Rozmowa',
-        tip: 'Bardzo naturalny, kulturalny zwrot poziomu B1.'
+        why: 'Po „Would you mind if I...” używamy 2. formy czasownika (opened), bo to grzecznościowe „gdybym”. Uwaga: odpowiedź „nie mam nic przeciwko” to „No, not at all!” (nie „Yes”).'
       }
     ],
     quiz: [
@@ -943,19 +985,22 @@ export const MODULES_PART_1 = [
         pl: 'Nie musisz przynosić niczego na spotkanie.',
         en: "You don't have to bring anything to the meeting.",
         tokens: ['You', "don't", 'have', 'to', 'bring', 'anything', 'to', 'the', 'meeting.'],
-        hint: 'Brak obowiązku = don’t have to + bezokolicznik.'
+        hint: 'Szyk: You + don’t have to + czasownik + anything + dokąd.',
+        why: 'Brak obowiązku wyrażamy przez „don’t have to”. W przeczeniu w angielskim nie stosujemy podwójnego przeczenia — zamiast „nothing” wstawiamy „anything”.'
       },
       {
         pl: 'Czy mógłbyś wysłać mi link jeszcze raz?',
         en: 'Could you send me the link again?',
         tokens: ['Could', 'you', 'send', 'me', 'the', 'link', 'again?'],
-        hint: 'Uprzejma prośba zaczyna się od „Could you...”.'
+        hint: 'Szyk: Could + you + send + komu (me) + co (the link) + again.',
+        why: 'Uprzejme pytanie zaczyna się od inwersji „Could you”, a po „send” najkrótszy naturalny szyk to: komu (me) → co (the link) → kiedy/ile razy (again).'
       },
       {
         pl: 'Później może padać, więc weź parasol.',
         en: 'It might rain later, so take an umbrella.',
         tokens: ['It', 'might', 'rain', 'later,', 'so', 'take', 'an', 'umbrella.'],
-        hint: '„Might” stoi bezpośrednio przed „rain”.'
+        hint: 'Szyk: It + might + rain + later, so + tryb rozkazujący (take...).',
+        why: 'W zdaniach o pogodzie angielski wymaga podmiotu „It” (It might rain). Po „might” nie dajemy „to”, a przed samogłoską w „umbrella” stawiamy „an”.'
       }
     ],
     speaking: {
@@ -1060,48 +1105,54 @@ export const MODULES_PART_1 = [
         pl: 'Jeśli skończę wcześniej, zadzwonię do Ciebie po południu.',
         en: "If I finish early, I'll call you in the afternoon.",
         chunk: "If I finish ... I'll call",
+        pattern: '1. tryb (realna przyszłość): If + Present Simple, ... will',
         context: 'Rozmowa',
-        tip: 'Po „If” ZAWSZE Present Simple („finish”), bez „will”.'
+        why: 'To realny plan na dziś, więc używamy 1. trybu warunkowego. Najważniejsza zasada: w części z „If” NIE ma „will” — mówimy „If I finish” (nie „If I will finish”), a „I’ll” stawiamy dopiero w drugiej części.'
       },
       {
         id: 'm6_c2',
         pl: 'Na Twoim miejscu zapisałbym się na egzamin na wiosnę.',
         en: "If I were you, I'd sign up for the exam in spring.",
         chunk: "If I were you, I'd...",
+        pattern: "2. tryb (rada): If I were you, I'd + 1. forma",
         context: 'Egzamin B1',
-        tip: '„Sign up for” = zapisać się na kurs/egzamin.'
+        why: 'Stała konstrukcja do dawania rad: „If I were you” (z „were” zamiast „was” brzmi elegancko na B1) + „I’d” (= I would). Czasownik frazowy „sign up for” znaczy „zapisać się na”.'
       },
       {
         id: 'm6_c3',
         pl: 'Gdybym miał więcej wolnego czasu, częściej chodziłbym na siłownię.',
         en: 'If I had more free time, I would go to the gym more often.',
         chunk: 'If I had ... I would go',
+        pattern: '2. tryb (gdybanie): If + Past Simple (had), ... would + 1. forma',
         context: 'Rozmowa',
-        tip: '2. tryb warunkowy: If + Past Simple, ... would + bezokolicznik.'
+        why: 'To sytuacja wyobrażona („gdybym miał — ale teraz nie mam”), więc 2. tryb: po „If” dajemy 2. formę („had”, NIGDY „would have”), a „would” trafia dopiero do drugiej części zdania.'
       },
       {
         id: 'm6_c4',
         pl: 'Jeśli coś się zmieni, od razu dam Ci znać.',
         en: "If anything changes, I'll let you know right away.",
         chunk: "If anything changes, I'll...",
+        pattern: "1. tryb: If + anything + czasownik-s, ... I'll + 1. forma",
         context: 'Praca / Mail',
-        tip: '„Right away” = od razu / natychmiast.'
+        why: 'W zdaniach warunkowych z „if” zamiast „something” naturalniej brzmi „anything” („cokolwiek”). Ponieważ „anything” to 3. osoba lp., dodajemy -s („changes”), bez „will”.'
       },
       {
         id: 'm6_c5',
         pl: 'Gdybym mógł pracować z każdego miejsca, wybrałbym Hiszpanię.',
         en: 'If I could work from anywhere, I would choose Spain.',
         chunk: 'If I could ... I would choose',
+        pattern: '2. tryb: If + could (2. forma od can), ... would + 1. forma',
         context: 'Egzamin B1',
-        tip: '„Could” działa tu jako Past Simple od „can”!'
+        why: 'W 2. trybie warunkowym „could” zastępuje „can” (działa jako jego forma przeszła). Dlatego nie dodajemy już „would” w części z „If”, tylko dopiero przed „choose”.'
       },
       {
         id: 'm6_c6',
         pl: 'Jeśli nie zarezerwujemy stolika, nie będzie wolnych miejsc.',
         en: "Unless we book a table, there won't be any free seats.",
         chunk: 'Unless we book',
+        pattern: 'Unless (= if not) + zdanie twierdzące, ... won’t',
         context: 'Egzamin B1',
-        tip: '„Unless” = „if not” („jeśli nie”) — świetny punkt na egzaminie B1!'
+        why: '„Unless” już zawiera w sobie przeczenie („jeśli nie”), dlatego po nim dajemy zwykłe zdanie twierdzące („Unless we book”, nigdy „Unless we don’t book”).'
       }
     ],
     quiz: [
@@ -1141,19 +1192,22 @@ export const MODULES_PART_1 = [
         pl: 'Na Twoim miejscu zaakceptowałbym tę ofertę.',
         en: 'If I were you, I would accept that offer.',
         tokens: ['If', 'I', 'were', 'you,', 'I', 'would', 'accept', 'that', 'offer.'],
-        hint: 'Klasyczna konstrukcja rady w 2. trybie warunkowym.'
+        hint: 'Szyk: Warunek (If I were you,) + rezultat (I would + 1. forma + dopełnienie).',
+        why: 'Zaczynamy od stałego zwrotu „If I were you,” (po którym stawiamy przecinek), a w drugiej części „would” stoi bezpośrednio przed „accept”.'
       },
       {
         pl: 'Jeśli jutro będzie padać, zostaniemy w domu.',
         en: "If it rains tomorrow, we'll stay at home.",
         tokens: ['If', 'it', 'rains', 'tomorrow,', "we'll", 'stay', 'at', 'home.'],
-        hint: 'Bez „will” po „If”!'
+        hint: 'Szyk: If + it + rains + tomorrow, + we’ll + stay + at home.',
+        why: 'W 1. trybie po „If” używamy Present Simple („it rains”, bez „will”), bo warunek otwiera zdanie, a przyszłość („we’ll”) pojawia się dopiero po przecinku.'
       },
       {
         pl: 'Gdybym mówił płynnie, szukałbym pracy za granicą.',
         en: 'If I spoke fluently, I would look for a job abroad.',
         tokens: ['If', 'I', 'spoke', 'fluently,', 'I', 'would', 'look', 'for', 'a', 'job', 'abroad.'],
-        hint: 'Speak → spoke (2. forma po „If”).'
+        hint: 'Szyk: If + 2. forma (spoke) + jak (fluently), + I would + look for + co + gdzie.',
+        why: 'Po „If” stoi Past Simple (speak → spoke), bez „would”. „Look for” (= szukać) trzyma się razem jako jeden czasownik, a miejsce „abroad” zamyka zdanie.'
       }
     ],
     speaking: {

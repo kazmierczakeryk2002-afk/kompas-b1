@@ -394,6 +394,7 @@ function renderSrsRunner(container, nav, params = {}) {
   }
 
   let revealed = false;
+  let showHint = false;
   let ratedCount = 0;
 
   function persistDraft() {
@@ -452,6 +453,8 @@ function renderSrsRunner(container, nav, params = {}) {
     const isWork = getState().mode === 'work';
     const card = deck[index];
     const pct = Math.round((index / deck.length) * 100);
+    const schemaText = card.pattern || card.chunk;
+    const whyText = card.why || card.tip || '';
 
     container.innerHTML = `
       <div class="view-enter session-shell">
@@ -502,16 +505,46 @@ function renderSrsRunner(container, nav, params = {}) {
                   <span data-speak-label>0.75x</span>
                 </button>
               </div>
-              <div>
-                <span class="en-chunk">${esc(card.chunk)}</span>
+
+              <div class="explain-block">
+                <div>
+                  <div class="explain-kicker">Schemat zdania</div>
+                  <div class="explain-schema">${esc(schemaText)}</div>
+                </div>
+                ${
+                  whyText
+                    ? `
+                  <div>
+                    <div class="explain-kicker">Dlaczego tak?</div>
+                    <p class="explain-why">${esc(whyText)}</p>
+                  </div>
+                `
+                    : ''
+                }
               </div>
-              <p style="font-size: 0.82rem; color: var(--ink-tertiary);">${esc(card.tip)}</p>
             </div>
           `
               : `
-            <button id="btn-reveal-card" class="btn btn-full btn-primary" type="button">
-              Pokaż zdanie
-            </button>
+            <div class="stack-xs">
+              ${
+                showHint
+                  ? `
+                <div class="hint-box">
+                  <div class="explain-kicker" style="color: var(--tint); margin-bottom: 2px;">Podpowiedź · jak ułożyć</div>
+                  <div style="font-weight: 500;">${esc(schemaText)}</div>
+                </div>
+              `
+                  : ''
+              }
+              <button id="btn-reveal-card" class="btn btn-full btn-primary" type="button">
+                Pokaż zdanie
+              </button>
+              ${
+                !showHint
+                  ? `<button id="btn-card-hint" class="btn btn-full btn-plain" type="button" style="font-size: 0.86rem;">Podpowiedź (schemat zdania)</button>`
+                  : ''
+              }
+            </div>
           `
           }
         </div>
@@ -545,8 +578,14 @@ function renderSrsRunner(container, nav, params = {}) {
       nav.goBack();
     });
 
+    container.querySelector('#btn-card-hint')?.addEventListener('click', () => {
+      showHint = true;
+      renderCard(false);
+    });
+
     container.querySelector('#btn-reveal-card')?.addEventListener('click', () => {
       revealed = true;
+      showHint = false;
       renderCard(false);
       // In Home mode, play directly inside the click handler (never pre-cancelled!)
       if (getState().mode === 'home') {
@@ -582,6 +621,7 @@ function renderSrsRunner(container, nav, params = {}) {
         }
         index += 1;
         revealed = false;
+        showHint = false;
         renderCard(true);
       });
     });
@@ -918,8 +958,13 @@ function renderBuilderRunner(container, nav, mod, params = {}) {
           </div>
 
           ${
-            showHint
-              ? `<p style="font-size: 0.82rem; color: var(--tint);">${esc(p.hint)}</p>`
+            showHint && !status
+              ? `
+            <div class="hint-box">
+              <div class="explain-kicker" style="color: var(--tint); margin-bottom: 2px;">Podpowiedź · kolejność słów</div>
+              <div>${esc(p.hint)}</div>
+            </div>
+          `
               : ''
           }
 
@@ -930,6 +975,18 @@ function renderBuilderRunner(container, nav, mod, params = {}) {
               <div><strong>Poprawnie.</strong> ${esc(p.en)}</div>
               <button id="btn-builder-speak" class="header-icon-btn" data-speak-id="builder-${mod.id}-${index}" type="button" aria-label="Odsłuchaj zdanie">${icon('volume', 17)}</button>
             </div>
+            ${
+              p.why
+                ? `
+              <div class="explain-block" style="margin-top: 0;">
+                <div>
+                  <div class="explain-kicker">Dlaczego taki szyk?</div>
+                  <p class="explain-why">${esc(p.why)}</p>
+                </div>
+              </div>
+            `
+                : ''
+            }
             <button id="btn-next-p" class="btn btn-full btn-primary" type="button">
               ${index + 1 < puzzles.length ? 'Następne' : 'Zakończ'}
             </button>
@@ -940,6 +997,18 @@ function renderBuilderRunner(container, nav, mod, params = {}) {
               <div><strong>Poprawna kolejność:</strong><br/>${esc(p.en)}</div>
               <button id="btn-builder-speak" class="header-icon-btn" data-speak-id="builder-${mod.id}-${index}" type="button" aria-label="Odsłuchaj zdanie">${icon('volume', 17)}</button>
             </div>
+            ${
+              p.why
+                ? `
+              <div class="explain-block" style="margin-top: 0;">
+                <div>
+                  <div class="explain-kicker">Dlaczego taki szyk?</div>
+                  <p class="explain-why">${esc(p.why)}</p>
+                </div>
+              </div>
+            `
+                : ''
+            }
             <div class="row-gap">
               <button id="btn-retry-p" class="btn btn-secondary" style="flex: 1;" type="button">Jeszcze raz</button>
               <button id="btn-next-p" class="btn btn-primary" style="flex: 1;" type="button">Dalej</button>
@@ -947,7 +1016,7 @@ function renderBuilderRunner(container, nav, mod, params = {}) {
           `
               : `
             <div class="row-between">
-              <button id="btn-hint-p" class="btn-plain" type="button">Podpowiedź</button>
+              <button id="btn-hint-p" class="btn-plain" type="button">Podpowiedź (szyk)</button>
               <button id="btn-clear-p" class="btn-plain" style="color: var(--ink-tertiary);" type="button" ${chosen.length ? '' : 'disabled'}>Wyczyść</button>
             </div>
             <button id="btn-check-p" class="btn btn-full btn-primary" type="button" ${chosen.length < p.tokens.length ? 'disabled' : ''}>
@@ -1059,8 +1128,11 @@ function renderShadowingRunner(container, nav, mod) {
         <div class="group group-pad stack-md">
           <p style="font-size: 0.88rem; color: var(--ink-tertiary);">${esc(s.pl)}</p>
           <p class="en-sentence" style="font-size: 1.32rem;">${esc(s.en)}</p>
-          <div>
-            <span class="en-chunk">${esc(s.chunk)}</span>
+          <div class="explain-block" style="margin-top: 0;">
+            <div>
+              <div class="explain-kicker">Schemat zdania</div>
+              <div class="explain-schema">${esc(s.pattern || s.chunk)}</div>
+            </div>
           </div>
 
           <div id="shadow-status-slot"></div>

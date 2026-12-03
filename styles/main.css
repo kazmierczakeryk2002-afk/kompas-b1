@@ -866,6 +866,47 @@ a.list-row:active {
   border-radius: 6px;
 }
 
+.explain-block {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--separator);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.explain-kicker {
+  font-size: 0.69rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-tertiary);
+}
+
+.explain-schema {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tint);
+  line-height: 1.38;
+  margin-top: 2px;
+}
+
+.explain-why {
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  line-height: 1.46;
+  margin-top: 2px;
+}
+
+.hint-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tint-soft);
+  color: var(--ink-primary);
+  font-size: 0.84rem;
+  line-height: 1.42;
+}
+
 /* Flashcard */
 .flashcard {
   min-height: 260px;

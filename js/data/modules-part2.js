@@ -62,48 +62,54 @@ export const MODULES_PART_2 = [
         pl: 'Szczerze mówiąc, na początku trochę się tego obawiałem.',
         en: 'To be honest, I was a bit worried about it at first.',
         chunk: 'To be honest, ...',
+        pattern: 'Wtrącenie (To be honest,) + osoba + was worried about + at first',
         context: 'Rozmowa',
-        tip: 'Idealne otwarcie opinii — daje Ci sekundę na zebranie myśli.'
+        why: '„To be honest,” otwiera zdanie przed przecinkiem i daje Ci sekundę na zebranie myśli. „Worried” zawsze łączy się z przyimkiem „about” (worried about it), a „at first” naturalnie zamyka zdanie.'
       },
       {
         id: 'm7_c2',
         pl: 'Mimo że byłem zmęczony, zrobiłem krótką dziesięciominutową powtórkę.',
         en: 'Even though I was tired, I did a quick ten-minute review.',
-        chunk: 'Even though + zdanie',
+        chunk: 'Even though I was tired',
+        pattern: 'Even though + PEŁNE ZDANIE (I was tired), + druga część',
         context: 'Egzamin B1',
-        tip: '„Even though” brzmi bardziej naturalnie i ekspresyjnie niż samo „although”.'
+        why: 'Ponieważ po „mimo że” stoi pełne zdanie z podmiotem i czasownikiem („I was tired”), MUSISZ użyć „Even though” lub „Although” — tutaj „Despite” byłoby błędem!'
       },
       {
         id: 'm7_c3',
         pl: 'Spotkanie zostało przełożone z powodu problemów technicznych.',
         en: 'The meeting was postponed because of technical issues.',
-        chunk: 'because of + rzeczownik',
+        chunk: 'because of technical issues',
+        pattern: 'because of + RZECZOWNIK (nie pełne zdanie!)',
         context: 'Praca / Mail',
-        tip: 'Po „because of” zawsze rzeczownik (technical issues).'
+        why: '„Technical issues” to sam rzeczownik bez czasownika, więc potrzebujesz „because of” (z „of”!). Samo „because” wymagałoby pełnego zdania, np. „because we had technical issues”.'
       },
       {
         id: 'm7_c4',
         pl: 'Z jednej strony praca zdalna oszczędza czas, ale z drugiej bywa samotna.',
         en: 'On the one hand, remote work saves time, but on the other hand, it can feel lonely.',
         chunk: 'On the one hand ... on the other hand',
+        pattern: 'On the one hand, + zaleta, but on the other hand, + wada',
         context: 'Egzamin B1',
-        tip: 'Królewska konstrukcja do dyskusji na B1 Speaking Part 3 i 4!'
+        why: 'W obu częściach stoi „the” („on THE one hand”, „on THE other hand”). W pierwszej części „remote work” = it, więc „saves” dostaje końcówkę -s.'
       },
       {
         id: 'm7_c5',
         pl: 'Mimo deszczu świetnie się bawiliśmy.',
         en: 'Despite the rain, we had a great time.',
-        chunk: 'Despite + rzeczownik',
+        chunk: 'Despite the rain',
+        pattern: 'Despite + RZECZOWNIK (BEZ „of”!) , + Past Simple',
         context: 'Egzamin B1',
-        tip: 'Nigdy nie dodawaj „of” po „despite” (mówimy „despite X” albo „in spite of X”).'
+        why: '„The rain” to rzeczownik (brak czasownika), więc używamy „Despite” (nie „Although”). Zapamiętaj: mówimy „Despite X” (bez „of”) ALBO „In spite of X” — nigdy „Despite of”.'
       },
       {
         id: 'm7_c6',
         pl: 'Właściwie, to bardzo dobre pytanie — pomyślmy przez chwilę.',
         en: "Actually, that's a really good question — let me think for a second.",
         chunk: "Actually, ... let me think",
+        pattern: 'Actually (właściwie) + let + me + 1. forma (BEZ „to”)',
         context: 'Rozmowa',
-        tip: 'Ratuje Cię na egzaminie ustnym, gdy potrzebujesz 3 sekund na pomysł!'
+        why: '„Actually” oznacza „właściwie / szczerze” (NIE „obecnie”!). Po „let me” zawsze stawiamy czysty bezokolicznik bez „to” („let me think”, nigdy „let me to think”).'
       }
     ],
     quiz: [
@@ -143,19 +149,22 @@ export const MODULES_PART_2 = [
         pl: 'Mimo że było zimno, poszliśmy na spacer.',
         en: 'Although it was cold, we went for a walk.',
         tokens: ['Although', 'it', 'was', 'cold,', 'we', 'went', 'for', 'a', 'walk.'],
-        hint: '„Although” otwiera zdanie z podmiotem i orzeczeniem.'
+        hint: 'Szyk: Although + pełne zdanie (it was cold,) + co zrobiliśmy (we went for a walk).',
+        why: 'Ponieważ opisujemy pogodę pełnym zdaniem („it was cold”), używamy „Although” (nie „Despite”). Po angielsku „iść na spacer” to stały zwrot „go for a walk”.'
       },
       {
         pl: 'Szczerze mówiąc, wolę uczyć się rano.',
         en: 'To be honest, I prefer studying in the morning.',
         tokens: ['To', 'be', 'honest,', 'I', 'prefer', 'studying', 'in', 'the', 'morning.'],
-        hint: 'Zacznij od „To be honest,”.'
+        hint: 'Szyk: Wtrącenie (To be honest,) + I prefer + czynność (-ing) + pora dnia.',
+        why: 'Wtrącenie „To be honest,” otwiera zdanie. Po „prefer” dla ogólnych preferencji stawiamy formę -ing (studying), a pora dnia („in the morning”) kończy zdanie.'
       },
       {
         pl: 'Lot został opóźniony z powodu mgły.',
         en: 'The flight was delayed because of the fog.',
         tokens: ['The', 'flight', 'was', 'delayed', 'because', 'of', 'the', 'fog.'],
-        hint: 'Przed rzeczownikiem „the fog” potrzebujesz „because of”.'
+        hint: 'Szyk: Co (The flight) + strona bierna (was delayed) + because of + rzeczownik.',
+        why: 'Przed samym rzeczownikiem („the fog”) zawsze stoi „because of”. „Was delayed” to strona bierna („został opóźniony”).'
       }
     ],
     speaking: {
@@ -260,48 +269,54 @@ export const MODULES_PART_2 = [
         pl: 'To kolega, który pokazał mi, jak działa ten system.',
         en: "He's the colleague who showed me how this system works.",
         chunk: 'the colleague who showed me',
+        pattern: 'Osoba + WHO + czynność  |  how + podmiot + czasownik (szyk twierdzący)',
         context: 'Praca / Mail',
-        tip: 'Dla osób zawsze „who” (lub potocznie „that”).'
+        why: 'Dla ludzi ZAWSZE „who” (nigdy „which”). Zwróć też uwagę na końcówkę zdania: „how this system works” ma szyk twierdzący (bez „does”), bo nie jest to osobne pytanie.'
       },
       {
         id: 'm8_c2',
         pl: 'To wcale nie jest takie trudne, jak na początku myślałem.',
         en: "It's not as difficult as I thought at first.",
-        chunk: 'not as ... as I thought',
+        chunk: 'not as difficult as',
+        pattern: 'not as + ZWYKŁY przymiotnik + as (porównanie „nie tak... jak”)',
         context: 'Rozmowa',
-        tip: 'Super naturalny zwrot do opowiadania o postępach!'
+        why: 'W konstrukcji „not as ... as” w środku ZAWSZE stoi podstawowa forma przymiotnika („difficult”, nigdy „more difficult”). To najbardziej naturalny sposób powiedzenia „nie tak X jak Y”.'
       },
       {
         id: 'm8_c3',
         pl: 'To ta kawiarnia, gdzie zazwyczaj spotykamy się w piątki.',
         en: "That's the café where we usually meet on Fridays.",
         chunk: 'the café where we...',
+        pattern: 'Miejsce + WHERE + co tam robimy (we usually meet)',
         context: 'Rozmowa',
-        tip: '„Where” = w tym miejscu.'
+        why: '„Where” oznacza „w tym miejscu” (in that café), więc nie powtarzamy już przyimka na końcu. Dla powtarzających się dni tygodnia używamy „on” + liczby mnogiej („on Fridays”).'
       },
       {
         id: 'm8_c4',
         pl: 'Podróż pociągiem jest dużo wygodniejsza niż jazda samochodem w godzinach szczytu.',
         en: 'Travelling by train is much more comfortable than driving during rush hour.',
         chunk: 'much more comfortable than',
+        pattern: 'much + stopień wyższy (more comfortable) + than',
         context: 'Egzamin B1',
-        tip: 'Dodanie „much” lub „a bit” przed porównaniem od razu brzmi naturalniej.'
+        why: 'Długie przymiotniki stopniujemy przez „more” (more comfortable), a wzmocnienie „dużo” przed stopniem wyższym to ZAWSZE „much” (nigdy „very more comfortable”!).'
       },
       {
         id: 'm8_c5',
         pl: 'To urządzenie, które służy do robienia kopii zapasowej danych.',
         en: "It's a device which you use to back up your data.",
-        chunk: "It's a device which you use to...",
+        chunk: "a device which you use to...",
+        pattern: 'Rzecz + WHICH/THAT + you use to + 1. forma (cel)',
         context: 'Rozmowa',
-        tip: 'Tak właśnie ratujesz się, gdy w rozmowie wyleci Ci z głowy konkretne słowo!'
+        why: 'Dla rzeczy wybieramy „which” lub „that” (nie „who”). Cel wyrażamy przez „to + czasownik” („to back up”), a nie „for back up”. Ten schemat ratuje Cię, gdy zapomnisz konkretnego słowa!'
       },
       {
         id: 'm8_c6',
         pl: 'To najlepszy film, jaki kiedykolwiek widziałem.',
         en: "That's the best film I've ever seen.",
         chunk: "the best ... I've ever seen",
+        pattern: 'the + stopień najwyższy + Present Perfect (I’ve ever + 3. forma)',
         context: 'Egzamin B1',
-        tip: 'Zauważ: po najwyższym stopniu (the best) naturalnie wchodzi Present Perfect.'
+        why: 'Po stopniu najwyższym („the best / the most...”) z doświadczeniem z całego życia („kiedykolwiek”) po angielsku naturalnie wchodzi Present Perfect (I’ve ever seen, nie „I ever saw”).'
       }
     ],
     quiz: [
@@ -341,19 +356,22 @@ export const MODULES_PART_2 = [
         pl: 'To nie jest tak drogie, jak się wydaje.',
         en: "It's not as expensive as it looks.",
         tokens: ["It's", 'not', 'as', 'expensive', 'as', 'it', 'looks.'],
-        hint: 'Konstrukcja: not as + przymiotnik + as.'
+        hint: 'Szyk: It’s not + as + przymiotnik (expensive) + as + it looks.',
+        why: 'Konstrukcja „not as ... as” zamyka przymiotnik w środku jak w klamrze, a druga część „it looks” wymaga podmiotu „it” (w polskim „wydaje się” nie ma podmiotu, w angielskim zawsze musi być!).'
       },
       {
         pl: 'Szukam hotelu, który jest blisko dworca.',
         en: "I'm looking for a hotel which is close to the station.",
         tokens: ["I'm", 'looking', 'for', 'a', 'hotel', 'which', 'is', 'close', 'to', 'the', 'station.'],
-        hint: 'Dla rzeczy/miejsca opisywanego jako podmiot („który jest”) użyj „which”.'
+        hint: 'Szyk: I’m looking for + rzecz + which is + close to + miejsce.',
+        why: 'Mimo że hotel to miejsce, opisujemy go jako rzecz („KTÓRY jest blisko”), więc używamy „which” (a nie „where”). Po „close” zawsze idzie „to” (close to the station).'
       },
       {
         pl: 'Znam osobę, która może nam pomóc.',
         en: 'I know someone who can help us.',
         tokens: ['I', 'know', 'someone', 'who', 'can', 'help', 'us.'],
-        hint: 'Dla osoby („someone”) wstaw „who”.'
+        hint: 'Szyk: I know + osoba (someone) + who + can + 1. forma + komu.',
+        why: '„Know” to czasownik stanu (bez -ing), a „someone” to człowiek, więc łączymy je przez „who” (nie „which”). Po „can” czysty bezokolicznik „help”.'
       }
     ],
     speaking: {
@@ -457,49 +475,55 @@ export const MODULES_PART_2 = [
         id: 'm9_c1',
         pl: 'Czy mógłbyś mi powiedzieć, o której zaczyna się spotkanie?',
         en: 'Could you tell me what time the meeting starts?',
-        chunk: 'Could you tell me what time ... starts',
+        chunk: 'what time the meeting starts',
+        pattern: 'Could you tell me + what time + PODMIOT + czasownik-s (BEZ does!)',
         context: 'Praca / Mail',
-        tip: 'Szyk twierdzący na końcu: „the meeting starts”, bez „does”!'
+        why: 'Pytanie jest już w pierwszej części („Could you...?”), więc w drugiej wraca normalny szyk zdania twierdzącego: „the meeting starts” (nigdy „does the meeting start”).'
       },
       {
         id: 'm9_c2',
         pl: 'Czy wiesz może, czy faktura została już opłacona?',
         en: 'Do you happen to know if the invoice has been paid yet?',
         chunk: 'if the invoice has been paid',
+        pattern: 'Do you know + IF + podmiot + has been + 3. forma (strona bierna)',
         context: 'Praca / Mail',
-        tip: 'Łączy pytanie pośrednie („if...”) ze stroną bierną („has been paid”).'
+        why: '„Czy” w pytaniu pośrednim to „if”. Faktura została opłacona (nie sama się opłaciła!) i efekt liczy się teraz → strona bierna w Present Perfect („has been paid”), w szyku twierdzącym!'
       },
       {
         id: 'm9_c3',
         pl: 'Nasza rozmowa została przełożona na przyszły wtorek.',
         en: 'Our call was moved to next Tuesday.',
         chunk: 'was moved to',
+        pattern: 'Strona bierna w przeszłości: was / were + 3. forma',
         context: 'Praca / Mail',
-        tip: 'Strona bierna w przeszłości: was/were + 3. forma.'
+        why: 'Nie wskazujesz, kto przełożył rozmowę — liczy się sam fakt z przeszłości → „was moved” (strona bierna). Z „next Tuesday” nie dajemy przyimka „on” (po prostu „to next Tuesday”).'
       },
       {
         id: 'm9_c4',
         pl: 'Czy możesz dać mi znać, ile kosztuje ten kurs?',
         en: 'Could you let me know how much the course costs?',
         chunk: 'how much the course costs',
+        pattern: 'Could you let me know + how much + podmiot + czasownik-s',
         context: 'Egzamin B1',
-        tip: 'Bez „does” — „the course costs”.'
+        why: 'Znowu pytanie pośrednie: inwersja jest tylko w „Could you”, więc w drugiej części nie ma „does” — mówimy normalnie „the course costs” z końcówką -s.'
       },
       {
         id: 'm9_c5',
         pl: 'Wszystkie materiały są wliczone w cenę.',
         en: 'All materials are included in the price.',
         chunk: 'are included in the price',
+        pattern: 'Strona bierna (teraz): are + 3. forma (included) + in',
         context: 'Egzamin B1',
-        tip: 'Bardzo częsta fraza w ogłoszeniach i zadaniach Reading B1!'
+        why: 'Materiały są wliczane (liczba mnoga → „are” + 3. forma „included”). W angielskim zawsze „included IN the price” (nie „into”).'
       },
       {
         id: 'm9_c6',
         pl: 'Zastanawiam się, czy mógłbyś rzucić okiem na ten dokument.',
         en: 'I was wondering if you could take a quick look at this document.',
         chunk: 'I was wondering if you could...',
+        pattern: 'I was wondering + if + podmiot + could + 1. forma',
         context: 'Praca / Mail',
-        tip: 'Ultrakulturalna, naturalna prośba w mailu służbowym.'
+        why: 'Past Continuous „I was wondering” brzmi w angielskim dużo miękcej i uprzejmiej niż „I want you to”. Po „if” wraca normalny szyk: „you could” (nie „could you”).'
       }
     ],
     quiz: [
@@ -539,19 +563,22 @@ export const MODULES_PART_2 = [
         pl: 'Czy mógłbyś mi powiedzieć, gdzie jest dworzec?',
         en: 'Could you tell me where the station is?',
         tokens: ['Could', 'you', 'tell', 'me', 'where', 'the', 'station', 'is?'],
-        hint: 'Pamiętaj: „is” ląduje na samym końcu!'
+        hint: 'Szyk: Could you tell me + where + PODMIOT (the station) + czasownik (is) na końcu!',
+        why: 'Najczęstszy błąd to „where is the station”. Ponieważ „Could you” już otwiera pytanie, druga część musi mieć szyk zdania twierdzącego: „the station is”!'
       },
       {
         pl: 'Ten budynek został otwarty w zeszłym roku.',
         en: 'This building was opened last year.',
         tokens: ['This', 'building', 'was', 'opened', 'last', 'year.'],
-        hint: 'Strona bierna w przeszłości: was + 3. forma.'
+        hint: 'Szyk: Podmiot (This building) + was + 3. forma (opened) + kiedy (last year).',
+        why: 'Budynek „został otwarty” w zamkniętej przeszłości („last year”) → strona bierna Past Simple: „was + 3. forma”, a określenie czasu kończy zdanie.'
       },
       {
         pl: 'Czy wiesz, czy jutro biuro jest otwarte?',
         en: 'Do you know if the office is open tomorrow?',
         tokens: ['Do', 'you', 'know', 'if', 'the', 'office', 'is', 'open', 'tomorrow?'],
-        hint: 'Po „Do you know” wstaw „if” i zwykły szyk zdania.'
+        hint: 'Szyk: Do you know + if + podmiot (the office) + is open + kiedy (tomorrow).',
+        why: 'W pytaniu pośrednim „czy” tłumaczymy jako „if”, a po nim stawiamy normalny szyk (the office is open — nigdy „is the office open”). Czas „tomorrow” stoi na końcu.'
       }
     ],
     speaking: {
@@ -656,48 +683,54 @@ export const MODULES_PART_2 = [
         pl: 'Dzięki za wiadomość — miło słyszeć, co u Ciebie!',
         en: 'Thanks for your email — it was great to hear from you!',
         chunk: 'great to hear from you',
+        pattern: 'Thanks for + rzeczownik  |  it was great + to + 1. forma',
         context: 'Egzamin B1',
-        tip: 'Najpewniejsze pierwsze zdanie w B1 Writing Part 1.'
+        why: 'Po przymiotniku („great / nice / good”) w angielskim stawiamy „to + bezokolicznik” (great to hear). Czas przeszły „it was” odnosi się do momentu przeczytania wiadomości — brzmi najbardziej naturalnie.'
       },
       {
         id: 'm10_c2',
         pl: 'Obawiam się, że w czwartek nie dam rady się spotkać.',
         en: "I'm afraid I won't be able to make it on Thursday.",
         chunk: "I'm afraid I won't be able to make it",
+        pattern: "I'm afraid (łagodzi odmowę) + won't be able to + 1. forma",
         context: 'Praca / Mail',
-        tip: '„Make it” = dać radę przyjść / zdążyć (super naturalne!).'
+        why: '„I’m afraid” zmiękcza odmowę, żeby nie brzmiała szorstko. „Can” nie ma formy przyszłej („will can” nie istnieje!), więc w przyszłości używamy „won’t be able to”. „Make it” = dać radę przyjść.'
       },
       {
         id: 'm10_c3',
         pl: 'A może spotkalibyśmy się w sobotę rano zamiast w piątek?',
         en: 'How about meeting on Saturday morning instead of Friday?',
-        chunk: 'How about + -ing ... instead of',
+        chunk: 'How about meeting',
+        pattern: 'Propozycja: How about + czasownik-ing (NIGDY „to meet”!)',
         context: 'Egzamin B1',
-        tip: 'Po „How about” ZAWSZE końcówka -ing!'
+        why: '„About” jest przyimkiem, a po przyimku w angielskim czasownik ZAWSZE dostaje końcówkę -ing („How about meeting?”). Dni tygodnia łączą się z „on” (on Saturday morning).'
       },
       {
         id: 'm10_c4',
         pl: 'Daj znać, czy ten plan Ci odpowiada.',
         en: 'Let me know if that plan works for you.',
         chunk: 'works for you',
+        pattern: 'Let me know + if + podmiot + czasownik-s',
         context: 'Praca / Mail',
-        tip: 'Naturalniejsze niż szkolne „is suitable for you”.'
+        why: 'Po „let me” nie ma „to” (let me know). „Works for you” to idiom z codziennej pracy i maili („pasuje Ci”), znacznie naturalniejszy niż dosłowne „suits/fits you”.'
       },
       {
         id: 'm10_c5',
         pl: 'Proponuję zarezerwować bilety wcześniej, żeby uniknąć kolejek.',
         en: 'I suggest booking the tickets in advance to avoid queues.',
-        chunk: 'I suggest booking ... in advance',
+        chunk: 'I suggest booking',
+        pattern: 'suggest + czasownik-ing (BEZ „to”!) + to + cel (to avoid)',
         context: 'Egzamin B1',
-        tip: 'Po „suggest” zawsze -ing, nigdy „to book”.'
+        why: 'Czasownik „suggest” ZAWSZE łączy się z formą -ing („suggest booking”, NIGDY „suggest to book”!). Natomiast cel („żeby uniknąć”) wyrażamy przez „to + 1. forma” („to avoid”).'
       },
       {
         id: 'm10_c6',
         pl: 'Czekam na Twoją odpowiedź i do usłyszenia wkrótce.',
         en: 'I look forward to hearing from you — speak soon!',
         chunk: 'look forward to hearing',
+        pattern: 'look forward to + czasownik-ing (hearing)',
         context: 'Praca / Mail',
-        tip: 'Zapamiętaj jako jeden nierozerwalny klocek: „look forward to hearing”.'
+        why: 'W wyrażeniu „look forward to” słówko „to” jest przyimkiem (a nie częścią bezokolicznika), dlatego ZAWSZE stawiamy po nim -ing: „to hearing”, nigdy „to hear”!'
       }
     ],
     quiz: [
@@ -741,19 +774,22 @@ export const MODULES_PART_2 = [
         pl: 'A może spotkalibyśmy się przed dworcem?',
         en: 'How about meeting in front of the station?',
         tokens: ['How', 'about', 'meeting', 'in', 'front', 'of', 'the', 'station?'],
-        hint: 'Po „How about” zawsze czasownik z -ing.'
+        hint: 'Szyk: How about + -ing (meeting) + gdzie (in front of the station).',
+        why: 'Po przyimku „about” czasownik musi mieć formę -ing (meeting), a „przed” w sensie miejsca to zawsze trzy słowa „in front of”.'
       },
       {
         pl: 'Obawiam się, że jutro nie dam rady przyjść.',
         en: "I'm afraid I can't make it tomorrow.",
         tokens: ["I'm", 'afraid', 'I', "can't", 'make', 'it', 'tomorrow.'],
-        hint: 'Zapamiętaj zwrot „can’t make it”.'
+        hint: 'Szyk: I’m afraid + I can’t make it + kiedy (tomorrow).',
+        why: 'Zamiast dosłownego „come”, w naturalnym angielskim mówimy „make it” (= dotrzeć/dać radę), a określenie czasu „tomorrow” zamyka zdanie.'
       },
       {
         pl: 'Proponuję zacząć trochę wcześniej.',
         en: 'I suggest starting a bit earlier.',
         tokens: ['I', 'suggest', 'starting', 'a', 'bit', 'earlier.'],
-        hint: '„Suggest” łączy się bezpośrednio z -ing.'
+        hint: 'Szyk: I suggest + czasownik-ing (starting) + a bit earlier.',
+        why: 'Po „suggest” od razu wchodzi forma -ing („starting”, bez „to”), a „trochę wcześniej” to kolokacja „a bit earlier”.'
       }
     ],
     speaking: {
@@ -858,48 +894,54 @@ export const MODULES_PART_2 = [
         pl: 'Na pierwszym planie widzę dwie osoby, które rozmawiają przy stole.',
         en: 'In the foreground, I can see two people who are talking at a table.',
         chunk: 'In the foreground ... are talking',
+        pattern: 'In the foreground + I can see + osoby + WHO + Present Continuous',
         context: 'Egzamin B1',
-        tip: 'Opis czynności na zdjęciu = ZAWSZE Present Continuous!'
+        why: 'Czynności zamrożone na zdjęciu ZAWSZE opisujemy w Present Continuous („are talking”, nie „talk”). Dla ludzi używamy „who”, a miejsce pierwszego planu to „In the foreground”.'
       },
       {
         id: 'm11_c2',
         pl: 'W tle widać duże okno i kilka zielonych roślin.',
         en: 'In the background, there is a large window and some green plants.',
         chunk: 'In the background, there is...',
+        pattern: 'In the background + there is (bo pierwszy element jest w l.poj.)',
         context: 'Egzamin B1',
-        tip: 'Dodaje naturalne 10–15 sekund do jednominutowego opisu.'
+        why: 'Gdy opisujesz, co znajduje się w tle, używasz „there is / there are”. Tutaj pierwszy rzeczownik to „a large window” (l. poj.), dlatego naturalnie mówimy „there is”.'
       },
       {
         id: 'm11_c3',
         pl: 'Wyglądają na zrelaksowanych — być może świętują coś razem.',
         en: 'They look quite relaxed — they might be celebrating something together.',
         chunk: 'They look ... they might be',
+        pattern: 'look + przymiotnik (relaxed)  |  might be + -ing (domysł o czynności)',
         context: 'Egzamin B1',
-        tip: 'Spekulowanie („might be”, „look”, „seem”) podnosi wynik na B1.'
+        why: 'Po „look” w znaczeniu „wyglądać na” dajemy przymiotnik (relaxed — bez „like”!). „Might be celebrating” to spekulacja o tym, co właśnie robią na zdjęciu — świetnie punktowane na B1.'
       },
       {
         id: 'm11_c4',
         pl: 'To dobra uwaga, ale myślę, że druga opcja byłaby praktyczniejsza.',
         en: "That's a good point, but I think the second option would be more practical.",
         chunk: "That's a good point, but...",
+        pattern: 'Zgoda częściowa + but + I think + would be + stopień wyższy',
         context: 'Egzamin B1',
-        tip: 'Uprzejme niezgadzanie się w Speaking Part 3 (wspólna decyzja).'
+        why: 'W dyskusji (Speaking Part 3) najpierw doceniasz pomysł partnera („That’s a good point”), a potem używasz „would be” (tryb przypuszczający: „byłaby”), co brzmi kulturalnie i naturalnie.'
       },
       {
         id: 'm11_c5',
         pl: 'Co myślisz o tym pomyśle? Myślisz, że większości ludzi by się spodobał?',
         en: 'What do you think about this idea? Do you think most people would enjoy it?',
         chunk: 'What do you think about...?',
+        pattern: 'What do you think about + rzecz?  |  Do you think + podmiot + would...?',
         context: 'Egzamin B1',
-        tip: 'Pamiętaj, żeby regularnie włączać partnera do rozmowy!'
+        why: 'Pytanie „What do you think ABOUT...” (nie „of” przy opinii w rozmowie) włącza partnera do rozmowy. Zauważ: „most people” piszemy bez „the” i bez „of”!'
       },
       {
         id: 'm11_c6',
         pl: 'Nie pamiętam dokładnego słowa, ale to taki rodzaj torby na laptopa.',
         en: "I can't remember the exact word, but it's a kind of bag for a laptop.",
         chunk: "it's a kind of...",
+        pattern: "Parafraza: it's a kind of + ogólne słowo + for + zastosowanie",
         context: 'Rozmowa',
-        tip: 'Egzaminatorzy uwielbiają umiejętność wybrnięcia z brakującego słowa.'
+        why: 'Kiedy brakuje Ci słówka, „a kind of + ogólna nazwa” pozwala nie przerywać zdania. „Remember” po „can’t” stoi w 1. formie i nie ma końcówki -ing.'
       }
     ],
     quiz: [
@@ -943,19 +985,22 @@ export const MODULES_PART_2 = [
         pl: 'Na pierwszym planie kobieta pracuje na laptopie.',
         en: 'In the foreground, a woman is working on a laptop.',
         tokens: ['In', 'the', 'foreground,', 'a', 'woman', 'is', 'working', 'on', 'a', 'laptop.'],
-        hint: 'Zacznij od „In the foreground,” i użyj Present Continuous.'
+        hint: 'Szyk: Gdzie (In the foreground,) + kto (a woman) + Present Continuous (is working) + on a laptop.',
+        why: 'Lokalizacja na zdjęciu („In the foreground,”) otwiera zdanie, po czym opisujemy akcję na zdjęciu w Present Continuous („is working”) z przyimkiem „on” przed „laptop”.'
       },
       {
         pl: 'To dobra uwaga, ale to może być za drogie.',
         en: "That's a good point, but it might be too expensive.",
         tokens: ["That's", 'a', 'good', 'point,', 'but', 'it', 'might', 'be', 'too', 'expensive.'],
-        hint: 'Złoty zwrot z B1 Speaking Part 3.'
+        hint: 'Szyk: That’s a good point, but + it + might be + too + przymiotnik.',
+        why: 'Zaczynasz od docenienia rozmówcy, a „może być” wyrażasz przez „might be” (bez „to”). „Za” przed przymiotnikiem to zawsze „too” (too expensive).'
       },
       {
         pl: 'Wydają się bardzo dobrze bawić.',
         en: 'They seem to be having a great time.',
         tokens: ['They', 'seem', 'to', 'be', 'having', 'a', 'great', 'time.'],
-        hint: 'Konstrukcja: seem to be + -ing.'
+        hint: 'Szyk: They + seem + to be + -ing (having) + a great time.',
+        why: '„Seem” to czasownik stanu (nigdy „are seeming”), a gdy dotyczy trwającej na zdjęciu czynności, łączymy go z „to be + -ing” (seem to be having).'
       }
     ],
     speaking: {
@@ -1060,49 +1105,55 @@ export const MODULES_PART_2 = [
         id: 'm12_c1',
         pl: 'Kiedyś uczyłem się chaotycznie, ale teraz mam jasny system.',
         en: 'I used to study randomly, but now I have a clear system.',
-        chunk: 'I used to ... but now',
+        chunk: 'I used to study',
+        pattern: 'Dawny nawyk, który już nie trwa → used to + 1. forma',
         context: 'Egzamin B1',
-        tip: '„Used to + bezokolicznik” to świetna struktura B1 na dawne nawyki.'
+        why: '„Used to + bezokolicznik” wyraża coś, co kiedyś robiłeś regularnie, ale już tego nie robisz (kontrast: „but now I have...”). To jeden z najbardziej lubianych wzorów na egzaminie B1.'
       },
       {
         id: 'm12_c2',
         pl: 'Czy mógłby Pan powtórzyć pytanie? Nie dosłyszałem końcówki.',
         en: 'Could you repeat the question, please? I missed the last part.',
         chunk: 'Could you repeat ... I missed',
+        pattern: 'Could you + 1. forma  |  Past Simple (I missed = przed chwilą)',
         context: 'Egzamin B1',
-        tip: 'Poproszenie o powtórzenie raz lub dwa jest w pełni akceptowane na egzaminie!'
+        why: 'Uprzejma prośba „Could you repeat...” i krótkie wyjaśnienie w Past Simple („I missed” — umknęło mi to w konkretnej chwili). Na egzaminie ustnym B1 prośba o powtórzenie NIE obniża oceny.'
       },
       {
         id: 'm12_c3',
         pl: 'W porównaniu z zeszłym rokiem czuję się znacznie pewniej podczas mówienia.',
         en: 'Compared to last year, I feel much more confident when speaking.',
         chunk: 'Compared to ... much more confident',
+        pattern: 'Compared to + punkt odniesienia, + much more + przymiotnik',
         context: 'Rozmowa',
-        tip: 'Świetna fraza do rozmowy o postępach i celach.'
+        why: '„Compared to” (zawsze z „to” lub „with”) otwiera porównanie, a przed stopniem wyższym („more confident”) wzmacniaczem jest „much”, nie „very”.'
       },
       {
         id: 'm12_c4',
         pl: 'Zdecydowanie warto poświęcić piętnaście minut dziennie zamiast trzech godzin raz w miesiącu.',
         en: "It's definitely worth spending fifteen minutes a day instead of three hours once a month.",
-        chunk: "It's worth + -ing",
+        chunk: "worth spending",
+        pattern: "It's worth + czasownik-ing (NIGDY „worth to spend”!)",
         context: 'Egzamin B1',
-        tip: 'Po „worth” zawsze czasownik z -ing („worth spending / visiting”).'
+        why: 'Po słowie „worth” („warto”) w angielskim ZAWSZE stoi czasownik z końcówką -ing („worth spending / visiting”). „A day” = dziennie, „once a month” = raz w miesiącu.'
       },
       {
         id: 'm12_c5',
         pl: 'Wszystko zależy od tego, ile mam czasu w danym tygodniu.',
         en: 'It all depends on how much time I have in a given week.',
-        chunk: 'It all depends on...',
+        chunk: 'depends on how much time I have',
+        pattern: 'depend ON + how much + podmiot + czasownik (szyk twierdzący)',
         context: 'Rozmowa',
-        tip: 'Pamiętaj o przyimku „ON” po „depend” (nigdy „depend from/of”!).'
+        why: 'Dwie pułapki naraz: (1) zawsze mówimy „depend ON” (nigdy „from” ani „of”!), (2) po „how much time” wraca szyk twierdzący („I have”, bez „do”). „Time” jest niepoliczalne, więc „how much”.'
       },
       {
         id: 'm12_c6',
         pl: 'Podsumowując, uważam, że to był bardzo dobrze wykorzystany czas.',
         en: 'Overall, I think it was time really well spent.',
         chunk: 'Overall, I think...',
+        pattern: 'Overall, (podsumowując) + I think + it was + rzeczownik + 3. forma',
         context: 'Egzamin B1',
-        tip: 'Eleganckie zakończenie wypowiedzi ustnej lub artykułu B1.'
+        why: '„Overall,” to krótkie, naturalne słowo zamykające wypowiedź ustną lub artykuł. „Time well spent” to gotowa kolokacja (= dobrze spędzony czas) z 3. formą „spent”.'
       }
     ],
     quiz: [
@@ -1150,19 +1201,22 @@ export const MODULES_PART_2 = [
         pl: 'To zależy od tego, o której skończę pracę.',
         en: 'It depends on what time I finish work.',
         tokens: ['It', 'depends', 'on', 'what', 'time', 'I', 'finish', 'work.'],
-        hint: '„Depend ON” + szyk twierdzący „what time I finish”.'
+        hint: 'Szyk: It depends on + what time + PODMIOT (I) + czasownik (finish work).',
+        why: '„Depend” łączy się zawsze z „on” (depends on), a w zdaniu zależnym po „what time” stosujemy szyk twierdzący: „I finish work” (bez „do”).'
       },
       {
         pl: 'Kiedyś nie lubiłem mówić po angielsku.',
         en: "I didn't use to enjoy speaking English.",
         tokens: ['I', "didn't", 'use', 'to', 'enjoy', 'speaking', 'English.'],
-        hint: 'Po „didn’t” „used” traci końcówkę -d → „didn’t use to”.'
+        hint: 'Szyk: I didn’t + use to (bez -d!) + enjoy + czasownik-ing (speaking).',
+        why: 'Po „didn’t” czasownik wraca do 1. formy, więc „used” traci literkę -d („didn’t use to”). Ponadto po „enjoy” ZAWSZE stawiamy formę -ing (enjoy speaking).'
       },
       {
         pl: 'Zdecydowanie warto odwiedzić to muzeum.',
         en: "It's definitely worth visiting that museum.",
         tokens: ["It's", 'definitely', 'worth', 'visiting', 'that', 'museum.'],
-        hint: 'Po „worth” stawiamy -ing.'
+        hint: 'Szyk: It’s + definitely + worth + czasownik-ing (visiting) + co.',
+        why: 'Przysłówek „definitely” wchodzi po „is” (It’s definitely), a po „worth” zawsze używamy formy -ing („worth visiting”, nigdy „worth to visit”).'
       }
     ],
     speaking: {
