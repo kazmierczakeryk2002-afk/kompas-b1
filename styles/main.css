@@ -4,38 +4,39 @@
    ========================================================================== */
 
 :root {
-  /* Apple iOS System Grouped Surfaces (Light) */
-  --bg-page: #F2F2F7;
-  --bg-backdrop: #E5E5EA;
+  /* Apple iOS System Grouped Surfaces (Increased Contrast Light) */
+  --bg-page: #E8E8EE;
+  --bg-backdrop: #DCDCE3;
   --bg-surface: #FFFFFF;
-  --bg-surface-secondary: #F9F9FB;
-  --bg-fill: rgba(120, 120, 128, 0.12);
-  --bg-fill-secondary: rgba(120, 120, 128, 0.08);
-  --bg-row-press: #E5E5EA;
+  --bg-surface-secondary: #F3F4F8;
+  --bg-fill: rgba(90, 90, 102, 0.16);
+  --bg-fill-secondary: rgba(90, 90, 102, 0.11);
+  --bg-row-press: #E2E2E8;
+  --card-ring: 0 0 0 1px rgba(15, 15, 22, 0.08), 0 1px 2px rgba(15, 15, 22, 0.04);
 
-  /* Apple iOS Labels & Hairlines */
-  --ink-primary: #000000;
-  --ink-secondary: #3C3C43;
-  --ink-tertiary: #6E6E73;
-  --ink-quaternary: #AEAEB2;
-  --separator: rgba(60, 60, 67, 0.18);
-  --separator-opaque: #C6C6C8;
+  /* Crisp High-Contrast Labels & Dividers */
+  --ink-primary: #0A0A0E;
+  --ink-secondary: #26262C;
+  --ink-tertiary: #4B4B54;
+  --ink-quaternary: #80808A;
+  --separator: rgba(20, 20, 28, 0.14);
+  --separator-opaque: #B4B4BE;
 
-  /* Apple iOS Semantic System Tints */
-  --tint: #007AFF;
-  --tint-hover: #0066D6;
-  --tint-soft: rgba(0, 122, 255, 0.12);
+  /* Apple iOS Increased-Contrast Semantic Tints */
+  --tint: #0062CC;
+  --tint-hover: #004FA8;
+  --tint-soft: rgba(0, 98, 204, 0.12);
 
-  --green: #34C759;
-  --green-ink: #1B7F37;
-  --green-soft: rgba(52, 199, 89, 0.14);
+  --green: #248A3D;
+  --green-ink: #14692B;
+  --green-soft: rgba(36, 138, 61, 0.13);
 
-  --orange: #FF9500;
-  --orange-ink: #B25E00;
-  --orange-soft: rgba(255, 149, 0, 0.14);
+  --orange: #C96A00;
+  --orange-ink: #944B00;
+  --orange-soft: rgba(201, 106, 0, 0.13);
 
-  --red: #FF3B30;
-  --red-soft: rgba(255, 59, 48, 0.12);
+  --red: #C9241B;
+  --red-soft: rgba(201, 36, 27, 0.12);
 
   /* Native Apple San Francisco Typography */
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
@@ -54,36 +55,37 @@
 }
 
 [data-theme="dark"] {
-  /* Apple iOS True OLED Dark Mode Surfaces */
+  /* Apple iOS High-Contrast OLED Dark Surfaces */
   --bg-page: #000000;
   --bg-backdrop: #000000;
-  --bg-surface: #1C1C1E;
-  --bg-surface-secondary: #2C2C2E;
-  --bg-fill: rgba(120, 120, 128, 0.24);
-  --bg-fill-secondary: rgba(120, 120, 128, 0.16);
-  --bg-row-press: #2C2C2E;
+  --bg-surface: #1A1A1E;
+  --bg-surface-secondary: #25252B;
+  --bg-fill: rgba(140, 140, 152, 0.28);
+  --bg-fill-secondary: rgba(140, 140, 152, 0.18);
+  --bg-row-press: #2A2A30;
+  --card-ring: 0 0 0 1px rgba(255, 255, 255, 0.13);
 
   --ink-primary: #FFFFFF;
-  --ink-secondary: rgba(235, 235, 245, 0.72);
-  --ink-tertiary: rgba(235, 235, 245, 0.52);
-  --ink-quaternary: rgba(235, 235, 245, 0.3);
-  --separator: rgba(84, 84, 88, 0.55);
-  --separator-opaque: #38383A;
+  --ink-secondary: #E4E4EC;
+  --ink-tertiary: #B0B0BC;
+  --ink-quaternary: #767682;
+  --separator: rgba(255, 255, 255, 0.16);
+  --separator-opaque: #484852;
 
-  --tint: #0A84FF;
-  --tint-hover: #409CFF;
-  --tint-soft: rgba(10, 132, 255, 0.18);
+  --tint: #4DA3FF;
+  --tint-hover: #74B7FF;
+  --tint-soft: rgba(77, 163, 255, 0.2);
 
-  --green: #30D158;
-  --green-ink: #30D158;
-  --green-soft: rgba(48, 209, 88, 0.18);
+  --green: #32D74B;
+  --green-ink: #4BE064;
+  --green-soft: rgba(50, 215, 75, 0.18);
 
   --orange: #FF9F0A;
-  --orange-ink: #FF9F0A;
-  --orange-soft: rgba(255, 159, 10, 0.18);
+  --orange-ink: #FFB340;
+  --orange-soft: rgba(255, 159, 10, 0.2);
 
-  --red: #FF453A;
-  --red-soft: rgba(255, 69, 58, 0.18);
+  --red: #FF5A52;
+  --red-soft: rgba(255, 90, 82, 0.2);
 }
 
 /* ==========================================================================
@@ -381,24 +383,24 @@ h1, h2, h3, h4, p {
 }
 
 .section-label {
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-size: 0.76rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   color: var(--ink-tertiary);
 }
 
 .section-action {
-  font-size: 0.82rem;
-  font-weight: 400;
+  font-size: 0.84rem;
+  font-weight: 500;
   color: var(--tint);
 }
 
 .section-footer {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--ink-tertiary);
-  padding: 6px 16px 0;
-  line-height: 1.38;
+  padding: 7px 16px 0;
+  line-height: 1.42;
 }
 
 .stack-xs { display: flex; flex-direction: column; gap: 6px; }
@@ -414,8 +416,8 @@ h1, h2, h3, h4, p {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 2px;
-  border-radius: 9px;
+  padding: 3px;
+  border-radius: 10px;
   background: var(--bg-fill);
   gap: 2px;
 }
@@ -426,31 +428,33 @@ h1, h2, h3, h4, p {
   border-radius: 7px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--ink-primary);
+  color: var(--ink-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background 0.16s ease, box-shadow 0.16s ease;
+  transition: background 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
 }
 
 .seg-btn.active {
   background: var(--bg-surface);
+  color: var(--ink-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 1px 1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 [data-theme="dark"] .seg-btn.active {
-  background: #636366;
+  background: #484852;
   color: #FFFFFF;
-  box-shadow: none;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14);
 }
 
 /* ==========================================================================
-   iOS Inset Grouped List & Rows (Replaces Floating Box-in-Box Cards!)
+   iOS Inset Grouped List & Rows (Crisp Separation, Zero Box-in-Box Clutter)
    ========================================================================== */
 .group {
   background: var(--bg-surface);
   border-radius: var(--radius-group);
+  box-shadow: var(--card-ring);
   overflow: hidden;
 }
 
@@ -484,7 +488,7 @@ a.list-row:active {
   top: 0;
   left: 16px;
   right: 0;
-  height: 0.5px;
+  height: 1px;
   background: var(--separator);
 }
 
@@ -493,13 +497,13 @@ a.list-row:active {
 }
 
 .divider-line {
-  height: 0.5px;
+  height: 1px;
   background: var(--separator);
   margin: 0;
 }
 
 .divider-inset {
-  height: 0.5px;
+  height: 1px;
   background: var(--separator);
   margin-left: 16px;
 }
@@ -596,6 +600,7 @@ a.list-row:active {
   grid-template-columns: 1fr 1fr;
   background: var(--bg-surface);
   border-radius: var(--radius-group);
+  box-shadow: var(--card-ring);
   overflow: hidden;
 }
 
@@ -828,7 +833,7 @@ a.list-row:active {
 .session-shell {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .session-counter {
@@ -849,17 +854,17 @@ a.list-row:active {
 /* English Focus Sentence */
 .en-sentence {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.018em;
-  line-height: 1.35;
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
   color: var(--ink-primary);
 }
 
 .en-chunk {
   display: inline-block;
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--tint);
   background: var(--tint-soft);
   padding: 2px 8px;
@@ -867,9 +872,11 @@ a.list-row:active {
 }
 
 .explain-block {
-  margin-top: 6px;
-  padding-top: 12px;
-  border-top: 0.5px solid var(--separator);
+  margin-top: 2px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--separator);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -877,46 +884,48 @@ a.list-row:active {
 
 .explain-kicker {
   font-size: 0.69rem;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.035em;
   color: var(--ink-tertiary);
 }
 
 .explain-schema {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--tint);
-  line-height: 1.38;
+  line-height: 1.36;
   margin-top: 2px;
 }
 
 .explain-why {
   font-size: 0.85rem;
   color: var(--ink-secondary);
-  line-height: 1.46;
+  line-height: 1.45;
   margin-top: 2px;
 }
 
 .hint-box {
-  padding: 10px 12px;
+  padding: 11px 13px;
   border-radius: 10px;
   background: var(--tint-soft);
+  border: 1px solid color-mix(in srgb, var(--tint) 24%, transparent);
   color: var(--ink-primary);
-  font-size: 0.84rem;
-  line-height: 1.42;
+  font-size: 0.86rem;
+  line-height: 1.44;
 }
 
 /* Flashcard */
 .flashcard {
-  min-height: 260px;
-  padding: 20px 18px;
+  min-height: 230px;
+  padding: 16px 16px;
   background: var(--bg-surface);
   border-radius: 16px;
+  box-shadow: var(--card-ring);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 12px;
 }
 
 .flashcard-pl {
@@ -924,16 +933,23 @@ a.list-row:active {
   font-size: 1.24rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.34;
+  line-height: 1.32;
   color: var(--ink-primary);
+  transition: color 0.15s ease, font-size 0.15s ease;
+}
+
+.flashcard.is-revealed .flashcard-pl {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink-tertiary);
 }
 
 .flashcard-reveal {
-  padding-top: 16px;
-  border-top: 0.5px solid var(--separator);
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   animation: iosFade 0.16s ease-out;
 }
 
@@ -944,7 +960,7 @@ a.list-row:active {
 }
 
 .rating-btn {
-  min-height: 54px;
+  min-height: 56px;
   padding: 8px 6px;
   border-radius: var(--radius-btn);
   display: flex;
@@ -952,6 +968,7 @@ a.list-row:active {
   align-items: center;
   justify-content: center;
   gap: 2px;
+  border: 1px solid transparent;
 }
 
 .rating-btn:active {
@@ -959,19 +976,31 @@ a.list-row:active {
 }
 
 .rating-btn strong {
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .rating-btn span {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
-  opacity: 0.78;
+  opacity: 0.88;
 }
 
-.rating-btn.rate-again { background: var(--red-soft); color: var(--red); }
-.rating-btn.rate-hard { background: var(--orange-soft); color: var(--orange-ink); }
-.rating-btn.rate-good { background: var(--green-soft); color: var(--green-ink); }
+.rating-btn.rate-again {
+  background: var(--red-soft);
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 24%, transparent);
+}
+.rating-btn.rate-hard {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+  border-color: color-mix(in srgb, var(--orange) 26%, transparent);
+}
+.rating-btn.rate-good {
+  background: var(--green-soft);
+  color: var(--green-ink);
+  border-color: color-mix(in srgb, var(--green) 26%, transparent);
+}
 
 /* Quiz Options (Native Grouped List Rows) */
 .quiz-opt {
@@ -1131,6 +1160,7 @@ a.list-row:active {
   border-radius: var(--radius-group);
   border: none;
   background: var(--bg-surface);
+  box-shadow: var(--card-ring);
   color: var(--ink-primary);
   font-size: 16px; /* Prevents iOS Safari zoom */
   line-height: 1.5;

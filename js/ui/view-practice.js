@@ -470,7 +470,7 @@ function renderSrsRunner(container, nav, params = {}) {
           ${icon('volumeOff', 14)} Tryb cichy · zapis automatyczny po każdej karcie
         </div>
 
-        <div class="flashcard">
+        <div class="flashcard ${revealed ? 'is-revealed' : ''}">
           <div>
             <div class="row-between" style="margin-bottom: 12px; font-size: 0.78rem; color: var(--ink-tertiary);">
               <span class="tabular">${esc(card.moduleCode || 'SRS')}</span>
