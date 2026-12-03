@@ -258,6 +258,16 @@ h1, h2, h3, h4, p {
   opacity: 0.5;
 }
 
+.is-speaking {
+  color: var(--tint) !important;
+  background: var(--tint-soft) !important;
+}
+
+.btn-tinted.is-speaking {
+  background: var(--tint) !important;
+  color: #FFFFFF !important;
+}
+
 /* Main Content */
 .app-main {
   flex: 1;

@@ -1,6 +1,7 @@
 import { getState, updateState, subscribe } from './engine/state.js';
 import { getDueCount } from './engine/srs.js';
 import { getModuleById } from './data/curriculum.js';
+import { subscribeAudio, getAudioStatus } from './engine/audio.js';
 import { icon } from './ui/icons.js';
 import { renderTodayView } from './ui/view-today.js';
 import { renderRoadmapView } from './ui/view-roadmap.js';
@@ -19,6 +20,7 @@ const modalRootEl = document.getElementById('modal-root');
 
 let route = { tab: 'today', moduleId: null, session: null };
 let prevRoute = { tab: 'today', moduleId: null, session: null };
+let toastTimer = null;
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -33,6 +35,21 @@ function applyTheme(theme) {
   if (themeIconSlot) {
     themeIconSlot.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon', 18);
   }
+  // Keep Settings theme segmented control in sync if currently mounted
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.setTheme === theme);
+  });
+}
+
+function syncAudioButtons(status = getAudioStatus()) {
+  document.querySelectorAll('[data-speak-id]').forEach((btn) => {
+    const isThis = Boolean(status.speaking && status.activeId && btn.dataset.speakId === status.activeId);
+    btn.classList.toggle('is-speaking', isThis);
+    const labelEl = btn.querySelector('[data-speak-label]');
+    if (labelEl) {
+      labelEl.textContent = isThis ? 'Stop' : btn.dataset.speakIdleLabel || 'Odsłuchaj';
+    }
+  });
 }
 
 function syncChrome() {
@@ -65,16 +82,18 @@ function syncChrome() {
 
 function showToast(msg) {
   if (!toastRootEl) return;
+  if (toastTimer) clearTimeout(toastTimer);
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
   toastRootEl.innerHTML = '';
   toastRootEl.appendChild(el);
-  setTimeout(() => {
+  toastTimer = setTimeout(() => {
     if (el.parentNode === toastRootEl) {
       el.remove();
     }
-  }, 2400);
+    toastTimer = null;
+  }, 2800);
 }
 
 function openInstallGuide() {
@@ -111,21 +130,25 @@ function openInstallGuide() {
     </div>
   `;
 
-  const close = () => {
+  const onBackdropClick = (e) => {
+    if (e.target === modalRootEl) close();
+  };
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') close();
+  };
+
+  function close() {
+    modalRootEl.removeEventListener('click', onBackdropClick);
+    window.removeEventListener('keydown', onKeyDown);
     modalRootEl.classList.add('hidden');
     modalRootEl.setAttribute('aria-hidden', 'true');
     modalRootEl.innerHTML = '';
-  };
+  }
 
   modalRootEl.querySelector('#modal-close-x')?.addEventListener('click', close);
   modalRootEl.querySelector('#modal-close-btn')?.addEventListener('click', close);
-  modalRootEl.addEventListener(
-    'click',
-    (e) => {
-      if (e.target === modalRootEl) close();
-    },
-    { once: true }
-  );
+  modalRootEl.addEventListener('click', onBackdropClick);
+  window.addEventListener('keydown', onKeyDown);
 }
 
 const nav = {
@@ -159,6 +182,15 @@ const nav = {
   setMode(mode) {
     updateState({ mode });
     showToast(mode === 'work' ? 'Tryb: W pracy (cichy)' : 'Tryb: W domu (audio)');
+    // Do NOT restart an active exercise session if user flips Work/Home in the top header!
+    if (route.session) {
+      syncChrome();
+      const quietNote = mainEl.querySelector('[data-quiet-note]');
+      if (quietNote) {
+        quietNote.classList.toggle('hidden', mode !== 'work');
+      }
+      return;
+    }
     render();
   },
   toast: showToast,
@@ -171,6 +203,7 @@ function render() {
 
   if (route.session) {
     renderPracticeSession(mainEl, nav, route.session.type, route.session.params);
+    syncAudioButtons();
     return;
   }
 
@@ -183,6 +216,7 @@ function render() {
   } else if (route.tab === 'library') {
     renderLibraryView(mainEl, nav);
   }
+  syncAudioButtons();
 }
 
 // Inject bottom nav icons
@@ -211,6 +245,10 @@ themeBtnEl?.addEventListener('click', () => {
 
 subscribe(() => {
   syncChrome();
+});
+
+subscribeAudio((status) => {
+  syncAudioButtons(status);
 });
 
 if ('serviceWorker' in navigator) {

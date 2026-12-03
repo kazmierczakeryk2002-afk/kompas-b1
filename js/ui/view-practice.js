@@ -14,7 +14,7 @@ import {
 } from '../engine/state.js';
 import { getDueQueue, getDueCount, rateCard, previewNextInterval } from '../engine/srs.js';
 import { speakText, stopSpeaking } from '../engine/audio.js';
-import { esc, icon } from './icons.js';
+import { esc, icon, plPlural } from './icons.js';
 
 let activeTimerId = null;
 
@@ -223,7 +223,7 @@ export function renderPracticeSession(container, nav, type, params = {}) {
   if (type === 'srs') return renderSrsRunner(container, nav, params);
   if (type === 'quiz') return renderQuizRunner(container, nav, mod, params);
   if (type === 'sprint') return renderSprintRunner(container, nav, mod);
-  if (type === 'builder') return renderBuilderRunner(container, nav, mod);
+  if (type === 'builder') return renderBuilderRunner(container, nav, mod, params);
   if (type === 'shadowing') return renderShadowingRunner(container, nav, mod);
   if (type === 'speaking') return renderSpeakingRunner(container, nav, mod);
   if (type === 'b1task') return renderB1TaskRunner(container, nav, mod);
@@ -305,7 +305,13 @@ function renderCheatSheetRunner(container, nav, mod) {
               <div class="row-title">${esc(ex.en)}</div>
               <div class="row-sub">${esc(ex.pl)}</div>
             </div>
-            <button class="header-icon-btn" data-speak-ex="${idx}" type="button" aria-label="Odsłuchaj przykład">${icon('volume', 17)}</button>
+            <button
+              class="header-icon-btn"
+              data-speak-ex="${idx}"
+              data-speak-id="cheat-ex-${mod.id}-${idx}"
+              type="button"
+              aria-label="Odsłuchaj przykład"
+            >${icon('volume', 17)}</button>
           </div>
         `
           )
@@ -327,8 +333,14 @@ function renderCheatSheetRunner(container, nav, mod) {
 
   container.querySelectorAll('[data-speak-ex]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const ex = cs.quickExamples[Number(btn.dataset.speakEx)];
-      if (ex) speakText(ex.en);
+      const idx = Number(btn.dataset.speakEx);
+      const ex = cs.quickExamples[idx];
+      if (ex) {
+        speakText(ex.en, {
+          id: `cheat-ex-${mod.id}-${idx}`,
+          onError: (msg) => nav.toast(msg)
+        });
+      }
     });
   });
 
@@ -345,17 +357,16 @@ function renderCheatSheetRunner(container, nav, mod) {
 }
 
 // ============================================================================
-// 2. SRS FLASHCARDS RUNNER (Full-sentence active recall, resumable)
+// 2. SRS FLASHCARDS RUNNER (Full-sentence active recall, resumable, iOS audio)
 // ============================================================================
 function renderSrsRunner(container, nav, params = {}) {
-  const state = getState();
-  const isWork = state.mode === 'work';
+  const initialState = getState();
   let deck = [];
   let index = 0;
   let moduleScopeId = params.moduleId || null;
 
-  if (params.resume && state.resumableSession?.type === 'srs') {
-    const saved = state.resumableSession.data;
+  if (params.resume && initialState.resumableSession?.type === 'srs') {
+    const saved = initialState.resumableSession.data || {};
     const allMap = new Map(getAllCards().map((c) => [c.id, c]));
     deck = (saved.cardIds || []).map((id) => allMap.get(id)).filter(Boolean);
     index = Math.min(saved.index || 0, Math.max(0, deck.length - 1));
@@ -363,14 +374,23 @@ function renderSrsRunner(container, nav, params = {}) {
   } else if (params.queueMode === 'due') {
     deck = getDueQueue(10);
     if (!deck.length) {
-      const mod = getModuleById(state.activeModuleId);
+      const mod = getModuleById(initialState.activeModuleId);
       deck = mod.cards.map((c) => ({ ...c, moduleId: mod.id, moduleCode: mod.code }));
       moduleScopeId = mod.id;
     }
   } else {
-    const mod = getModuleById(params.moduleId || state.activeModuleId);
+    const mod = getModuleById(params.moduleId || initialState.activeModuleId);
     deck = mod.cards.map((c) => ({ ...c, moduleId: mod.id, moduleCode: mod.code }));
     moduleScopeId = mod.id;
+  }
+
+  // Fallback guard if a resumed deck became empty
+  if (!deck.length) {
+    setResumableSession(null);
+    const mod = getModuleById(getState().activeModuleId);
+    deck = mod.cards.map((c) => ({ ...c, moduleId: mod.id, moduleCode: mod.code }));
+    moduleScopeId = mod.id;
+    index = 0;
   }
 
   let revealed = false;
@@ -380,7 +400,7 @@ function renderSrsRunner(container, nav, params = {}) {
     if (index < deck.length) {
       setResumableSession({
         type: 'srs',
-        moduleId: moduleScopeId || state.activeModuleId,
+        moduleId: moduleScopeId || getState().activeModuleId,
         label: moduleScopeId ? `Fiszki · M${String(moduleScopeId).padStart(2, '0')}` : 'Powtórki SRS',
         progressText: `Karta ${index + 1} z ${deck.length}`,
         data: {
@@ -392,8 +412,8 @@ function renderSrsRunner(container, nav, params = {}) {
     }
   }
 
-  function renderCard() {
-    stopSpeaking();
+  function renderCard(shouldStopSpeech = false) {
+    if (shouldStopSpeech) stopSpeaking();
 
     if (index >= deck.length) {
       setResumableSession(null);
@@ -408,7 +428,7 @@ function renderSrsRunner(container, nav, params = {}) {
           <div class="complete-circle">${icon('check', 26)}</div>
           <h1 style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 700;">Zrobione</h1>
           <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
-            Oceniono ${ratedCount} zdań. System przypomni trudniejsze z nich we właściwym momencie.
+            Oceniono ${plPlural(ratedCount, 'zdanie', 'zdania', 'zdań')}. System przypomni trudniejsze z nich we właściwym momencie.
           </p>
           <div class="stack-xs" style="width: 100%; margin-top: 8px;">
             ${
@@ -429,6 +449,7 @@ function renderSrsRunner(container, nav, params = {}) {
     }
 
     persistDraft();
+    const isWork = getState().mode === 'work';
     const card = deck[index];
     const pct = Math.round((index / deck.length) * 100);
 
@@ -443,7 +464,9 @@ function renderSrsRunner(container, nav, params = {}) {
           <div class="progress-fill" style="width: ${pct}%"></div>
         </div>
 
-        ${isWork ? `<div class="quiet-note">${icon('volumeOff', 14)} Tryb cichy · zapis automatyczny po każdej karcie</div>` : ''}
+        <div class="quiet-note ${isWork ? '' : 'hidden'}" data-quiet-note>
+          ${icon('volumeOff', 14)} Tryb cichy · zapis automatyczny po każdej karcie
+        </div>
 
         <div class="flashcard">
           <div>
@@ -458,10 +481,25 @@ function renderSrsRunner(container, nav, params = {}) {
             revealed
               ? `
             <div class="flashcard-reveal">
-              <div class="row-between" style="align-items: flex-start;">
-                <div class="en-sentence">${esc(card.en)}</div>
-                <button id="btn-card-speak" class="header-icon-btn" type="button" aria-label="Odsłuchaj zdanie">
-                  ${icon('volume', 18)}
+              <div class="en-sentence">${esc(card.en)}</div>
+              <div class="row-gap" style="margin-top: 2px;">
+                <button
+                  id="btn-card-speak"
+                  class="btn btn-sm btn-tinted"
+                  data-speak-id="srs-card-${card.id}"
+                  data-speak-idle-label="Odsłuchaj"
+                  type="button"
+                >
+                  ${icon('volume', 16)} <span data-speak-label>Odsłuchaj</span>
+                </button>
+                <button
+                  id="btn-card-speak-slow"
+                  class="btn btn-sm btn-secondary"
+                  data-speak-id="srs-card-slow-${card.id}"
+                  data-speak-idle-label="0.75x"
+                  type="button"
+                >
+                  <span data-speak-label>0.75x</span>
                 </button>
               </div>
               <div>
@@ -502,17 +540,37 @@ function renderSrsRunner(container, nav, params = {}) {
     `;
 
     container.querySelector('#btn-exit')?.addEventListener('click', () => {
+      stopSpeaking();
       nav.toast('Postęp zapisany');
       nav.goBack();
     });
 
     container.querySelector('#btn-reveal-card')?.addEventListener('click', () => {
       revealed = true;
-      renderCard();
-      if (!isWork) speakText(card.en);
+      renderCard(false);
+      // In Home mode, play directly inside the click handler (never pre-cancelled!)
+      if (getState().mode === 'home') {
+        speakText(card.en, {
+          id: `srs-card-${card.id}`,
+          onError: (msg) => nav.toast(msg)
+        });
+      }
     });
 
-    container.querySelector('#btn-card-speak')?.addEventListener('click', () => speakText(card.en));
+    container.querySelector('#btn-card-speak')?.addEventListener('click', () => {
+      speakText(card.en, {
+        id: `srs-card-${card.id}`,
+        onError: (msg) => nav.toast(msg)
+      });
+    });
+
+    container.querySelector('#btn-card-speak-slow')?.addEventListener('click', () => {
+      speakText(card.en, {
+        id: `srs-card-slow-${card.id}`,
+        rate: 0.75,
+        onError: (msg) => nav.toast(msg)
+      });
+    });
 
     container.querySelectorAll('[data-rate]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -524,12 +582,12 @@ function renderSrsRunner(container, nav, params = {}) {
         }
         index += 1;
         revealed = false;
-        renderCard();
+        renderCard(true);
       });
     });
   }
 
-  renderCard();
+  renderCard(false);
 }
 
 // ============================================================================
@@ -759,9 +817,9 @@ function renderSprintRunner(container, nav, activeMod) {
 }
 
 // ============================================================================
-// 5. THUMB-TAP SENTENCE BUILDER
+// 5. THUMB-TAP SENTENCE BUILDER (Resumable + Audio on Check)
 // ============================================================================
-function renderBuilderRunner(container, nav, mod) {
+function renderBuilderRunner(container, nav, mod, params = {}) {
   const puzzles = mod.builders;
   let index = 0;
   let bank = [];
@@ -769,8 +827,27 @@ function renderBuilderRunner(container, nav, mod) {
   let status = null;
   let showHint = false;
 
+  const saved = getState().resumableSession;
+  if (params.resume && saved?.type === 'builder' && saved.moduleId === mod.id) {
+    index = Math.min(saved.data?.index || 0, Math.max(0, puzzles.length - 1));
+  }
+
+  function persistBuilder() {
+    if (index < puzzles.length) {
+      setResumableSession({
+        type: 'builder',
+        moduleId: mod.id,
+        label: `Układanka · ${mod.code}`,
+        progressText: `Zdanie ${index + 1} z ${puzzles.length}`,
+        data: { index }
+      });
+    }
+  }
+
   function loadPuzzle() {
+    stopSpeaking();
     if (index >= puzzles.length) {
+      setResumableSession(null);
       markModuleStepDone(mod.id, 'drill', `Układanka zdań · ${mod.code}`, 3);
       container.innerHTML = `
         <div class="view-enter complete-box">
@@ -786,6 +863,7 @@ function renderBuilderRunner(container, nav, mod) {
       return;
     }
 
+    persistBuilder();
     const p = puzzles[index];
     bank = shuffle(p.tokens.map((word, idx) => ({ id: `${index}_${idx}`, word })));
     chosen = [];
@@ -801,7 +879,7 @@ function renderBuilderRunner(container, nav, mod) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Zapisz</button>
           <span class="session-counter">${esc(mod.code)} · ${index + 1}/${puzzles.length}</span>
         </div>
 
@@ -848,14 +926,20 @@ function renderBuilderRunner(container, nav, mod) {
           ${
             status === 'ok'
               ? `
-            <div class="feedback-strip ok"><strong>Poprawnie.</strong> ${esc(p.en)}</div>
+            <div class="feedback-strip ok row-between">
+              <div><strong>Poprawnie.</strong> ${esc(p.en)}</div>
+              <button id="btn-builder-speak" class="header-icon-btn" data-speak-id="builder-${mod.id}-${index}" type="button" aria-label="Odsłuchaj zdanie">${icon('volume', 17)}</button>
+            </div>
             <button id="btn-next-p" class="btn btn-full btn-primary" type="button">
               ${index + 1 < puzzles.length ? 'Następne' : 'Zakończ'}
             </button>
           `
               : status === 'wrong'
               ? `
-            <div class="feedback-strip bad"><strong>Poprawna kolejność:</strong><br/>${esc(p.en)}</div>
+            <div class="feedback-strip bad row-between">
+              <div><strong>Poprawna kolejność:</strong><br/>${esc(p.en)}</div>
+              <button id="btn-builder-speak" class="header-icon-btn" data-speak-id="builder-${mod.id}-${index}" type="button" aria-label="Odsłuchaj zdanie">${icon('volume', 17)}</button>
+            </div>
             <div class="row-gap">
               <button id="btn-retry-p" class="btn btn-secondary" style="flex: 1;" type="button">Jeszcze raz</button>
               <button id="btn-next-p" class="btn btn-primary" style="flex: 1;" type="button">Dalej</button>
@@ -875,7 +959,18 @@ function renderBuilderRunner(container, nav, mod) {
       </div>
     `;
 
-    container.querySelector('#btn-exit')?.addEventListener('click', () => nav.goBack());
+    container.querySelector('#btn-exit')?.addEventListener('click', () => {
+      stopSpeaking();
+      nav.toast('Postęp zapisany');
+      nav.goBack();
+    });
+
+    container.querySelector('#btn-builder-speak')?.addEventListener('click', () => {
+      speakText(p.en, {
+        id: `builder-${mod.id}-${index}`,
+        onError: (msg) => nav.toast(msg)
+      });
+    });
 
     container.querySelectorAll('[data-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -928,12 +1023,23 @@ function renderBuilderRunner(container, nav, mod) {
 }
 
 // ============================================================================
-// 6. SHADOWING AUDIO LAB (Home Mode)
+// 6. SHADOWING AUDIO LAB (Home Mode — In-place status updates, iOS-safe)
 // ============================================================================
 function renderShadowingRunner(container, nav, mod) {
   const sentences = mod.cards;
   let index = 0;
-  let phase = 'idle';
+
+  function setStatus(phase) {
+    const slot = container.querySelector('#shadow-status-slot');
+    if (!slot) return;
+    if (phase === 'playing') {
+      slot.innerHTML = `<div class="feedback-strip" style="background: var(--tint-soft); color: var(--tint);">Słuchaj rytmu i wymowy...</div>`;
+    } else if (phase === 'repeat') {
+      slot.innerHTML = `<div class="feedback-strip ok">Twoja kolej — powtórz to zdanie głośno dwa razy.</div>`;
+    } else {
+      slot.innerHTML = '';
+    }
+  }
 
   function draw() {
     const state = getState();
@@ -957,19 +1063,28 @@ function renderShadowingRunner(container, nav, mod) {
             <span class="en-chunk">${esc(s.chunk)}</span>
           </div>
 
-          ${
-            phase === 'playing'
-              ? `<div class="feedback-strip" style="background: var(--tint-soft); color: var(--tint);">Słuchaj rytmu i wymowy...</div>`
-              : phase === 'repeat'
-              ? `<div class="feedback-strip ok">Twoja kolej — powtórz to zdanie głośno dwa razy.</div>`
-              : ''
-          }
+          <div id="shadow-status-slot"></div>
 
           <div class="row-gap">
-            <button id="btn-shadow-play" class="btn btn-primary" style="flex: 1;" type="button">
-              ${icon('play', 16)} Odsłuchaj
+            <button
+              id="btn-shadow-play"
+              class="btn btn-primary"
+              style="flex: 1;"
+              data-speak-id="shadow-${s.id}"
+              data-speak-idle-label="Odsłuchaj"
+              type="button"
+            >
+              ${icon('play', 16)} <span data-speak-label>Odsłuchaj</span>
             </button>
-            <button id="btn-shadow-slow" class="btn btn-tinted" type="button">0.75x</button>
+            <button
+              id="btn-shadow-slow"
+              class="btn btn-tinted"
+              data-speak-id="shadow-slow-${s.id}"
+              data-speak-idle-label="0.75x"
+              type="button"
+            >
+              <span data-speak-label>0.75x</span>
+            </button>
           </div>
         </div>
 
@@ -997,32 +1112,35 @@ function renderShadowingRunner(container, nav, mod) {
       nav.goBack();
     });
 
-    const playWithRate = (customRate) => {
-      phase = 'playing';
-      draw();
-      const ok = speakText(s.en, {
+    const playWithRate = (customRate, speakId) => {
+      // Call speakText synchronously inside click handler WITHOUT destroying DOM first!
+      const started = speakText(s.en, {
+        id: speakId,
         rate: customRate,
-        onEnd: () => {
-          phase = 'repeat';
-          draw();
-        },
-        onError: () => {
-          phase = 'idle';
-          draw();
-          nav.toast('Sprawdź przełącznik dźwięku na telefonie');
+        onStart: () => setStatus('playing'),
+        onEnd: () => setStatus('repeat'),
+        onError: (msg) => {
+          setStatus('idle');
+          nav.toast(msg);
         }
       });
-      if (!ok) {
-        phase = 'idle';
-        draw();
+      if (started) {
+        setStatus('playing');
+      } else {
+        setStatus('idle');
       }
     };
 
-    container.querySelector('#btn-shadow-play')?.addEventListener('click', () => playWithRate(getState().voiceRate || 0.9));
-    container.querySelector('#btn-shadow-slow')?.addEventListener('click', () => playWithRate(0.75));
+    container.querySelector('#btn-shadow-play')?.addEventListener('click', () => {
+      playWithRate(getState().voiceRate || 0.9, `shadow-${s.id}`);
+    });
+    container.querySelector('#btn-shadow-slow')?.addEventListener('click', () => {
+      playWithRate(0.75, `shadow-slow-${s.id}`);
+    });
 
     container.querySelectorAll('[data-accent]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        stopSpeaking();
         updateState({ voiceAccent: btn.dataset.accent });
         draw();
       });
@@ -1031,7 +1149,6 @@ function renderShadowingRunner(container, nav, mod) {
     container.querySelector('#btn-prev-s')?.addEventListener('click', () => {
       stopSpeaking();
       index = Math.max(0, index - 1);
-      phase = 'idle';
       draw();
     });
 
@@ -1039,7 +1156,6 @@ function renderShadowingRunner(container, nav, mod) {
       stopSpeaking();
       if (index + 1 < sentences.length) {
         index += 1;
-        phase = 'idle';
         draw();
       } else {
         logActivity(6, `Shadowing (${sentences.length} zdań) · ${mod.code}`, mod.id, true);
@@ -1144,9 +1260,24 @@ function renderSpeakingRunner(container, nav, mod) {
           <div class="group group-pad stack-sm">
             <p style="font-size: 0.94rem; line-height: 1.56; color: var(--ink-primary);">${esc(sp.modelAnswer)}</p>
             <div class="row-gap">
-              <button id="btn-speak-model" class="btn btn-sm btn-tinted" type="button">${icon('volume', 15)} Odsłuchaj</button>
-              <button id="btn-speak-model-slow" class="btn btn-sm btn-secondary" type="button">0.75x</button>
-              <button id="btn-speak-stop" class="btn-plain" style="color: var(--ink-tertiary);" type="button">Stop</button>
+              <button
+                id="btn-speak-model"
+                class="btn btn-sm btn-tinted"
+                data-speak-id="speaking-model-${mod.id}"
+                data-speak-idle-label="Odsłuchaj"
+                type="button"
+              >
+                ${icon('volume', 15)} <span data-speak-label>Odsłuchaj</span>
+              </button>
+              <button
+                id="btn-speak-model-slow"
+                class="btn btn-sm btn-secondary"
+                data-speak-id="speaking-model-slow-${mod.id}"
+                data-speak-idle-label="0.75x"
+                type="button"
+              >
+                <span data-speak-label>0.75x</span>
+              </button>
             </div>
           </div>
         `
@@ -1216,9 +1347,20 @@ function renderSpeakingRunner(container, nav, mod) {
       draw();
     });
 
-    container.querySelector('#btn-speak-model')?.addEventListener('click', () => speakText(sp.modelAnswer, { rate: 0.9 }));
-    container.querySelector('#btn-speak-model-slow')?.addEventListener('click', () => speakText(sp.modelAnswer, { rate: 0.75 }));
-    container.querySelector('#btn-speak-stop')?.addEventListener('click', () => stopSpeaking());
+    container.querySelector('#btn-speak-model')?.addEventListener('click', () => {
+      speakText(sp.modelAnswer, {
+        id: `speaking-model-${mod.id}`,
+        rate: getState().voiceRate || 0.9,
+        onError: (msg) => nav.toast(msg)
+      });
+    });
+    container.querySelector('#btn-speak-model-slow')?.addEventListener('click', () => {
+      speakText(sp.modelAnswer, {
+        id: `speaking-model-slow-${mod.id}`,
+        rate: 0.75,
+        onError: (msg) => nav.toast(msg)
+      });
+    });
 
     container.querySelector('#btn-finish-speaking')?.addEventListener('click', () => {
       cleanupPractice();
@@ -1312,7 +1454,15 @@ function renderB1TaskRunner(container, nav, mod) {
               ${esc(task.modelAnswer)}
             </p>
             <div>
-              <button id="btn-listen-sample" class="btn btn-sm btn-tinted" type="button">${icon('volume', 15)} Odsłuchaj wzór</button>
+              <button
+                id="btn-listen-sample"
+                class="btn btn-sm btn-tinted"
+                data-speak-id="b1task-model-${mod.id}"
+                data-speak-idle-label="Odsłuchaj wzór"
+                type="button"
+              >
+                ${icon('volume', 15)} <span data-speak-label>Odsłuchaj wzór</span>
+              </button>
             </div>
           </div>
         `
@@ -1358,7 +1508,11 @@ function renderB1TaskRunner(container, nav, mod) {
     });
 
     container.querySelector('#btn-listen-sample')?.addEventListener('click', () => {
-      speakText(task.modelAnswer, { rate: 0.9 });
+      speakText(task.modelAnswer, {
+        id: `b1task-model-${mod.id}`,
+        rate: getState().voiceRate || 0.9,
+        onError: (msg) => nav.toast(msg)
+      });
     });
 
     container.querySelector('#btn-complete-b1task')?.addEventListener('click', () => {

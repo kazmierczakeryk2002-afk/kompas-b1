@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kompas-b1-v2';
+const CACHE_NAME = 'kompas-b1-v3';
 
 const APP_ASSETS = [
   './',
@@ -43,22 +43,18 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Only cache same-origin requests; let external links & fonts pass through with network-first
   if (url.origin !== self.location.origin) return;
 
+  // Network-first so updates arrive immediately when online, with seamless offline fallback
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || fetchPromise;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

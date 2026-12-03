@@ -6,7 +6,7 @@ import {
   importStateJson,
   resetAllProgress
 } from '../engine/state.js';
-import { speakText } from '../engine/audio.js';
+import { speakText, stopSpeaking } from '../engine/audio.js';
 import { esc, icon } from './icons.js';
 
 export function renderLibraryView(container, nav, subTab = 'grammar', searchQuery = '', resFilter = 'all') {
@@ -30,6 +30,7 @@ export function renderLibraryView(container, nav, subTab = 'grammar', searchQuer
 
   container.querySelectorAll('[data-sub]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      stopSpeaking();
       renderLibraryView(container, nav, btn.dataset.sub, '', 'all');
     });
   });
@@ -41,183 +42,191 @@ export function renderLibraryView(container, nav, subTab = 'grammar', searchQuer
   else renderSettingsSection(body, nav, state);
 }
 
-function renderGrammarSection(root, nav, query) {
-  const q = (query || '').trim().toLowerCase();
-  const filtered = MODULES.filter((m) => {
-    if (!q) return true;
-    const hay = `${m.code} ${m.title} ${m.subtitle} ${m.cheatSheet.coreIdea} ${m.b1Tag}`.toLowerCase();
-    return hay.includes(q);
-  });
-
+// Keep <input> permanent in DOM so iOS Safari NEVER dismisses the keyboard while typing!
+function renderGrammarSection(root, nav, initialQuery) {
   root.innerHTML = `
     <input
       id="grammar-search"
       class="ios-search"
       type="search"
       placeholder="Szukaj zasady lub czasu..."
-      value="${esc(query)}"
+      value="${esc(initialQuery)}"
       aria-label="Szukaj w zasadach"
     />
-
-    <div style="margin-top: 14px;">
-      ${
-        filtered.length
-          ? `
-        <div class="group">
-          ${filtered
-            .map(
-              (mod) => `
-            <details class="ios-details">
-              <summary>
-                <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0;">
-                  <span class="tabular" style="font-size: 0.78rem; font-weight: 600; color: var(--ink-tertiary); flex-shrink: 0;">${esc(mod.code)}</span>
-                  <span class="row-title" style="overflow: hidden; text-overflow: ellipsis;">${esc(mod.title)}</span>
-                </span>
-                <span class="chevron">${icon('chevronRight', 16)}</span>
-              </summary>
-              <div class="ios-details-body stack-sm">
-                <p style="font-size: 0.86rem; color: var(--ink-secondary); line-height: 1.48;">
-                  ${esc(mod.cheatSheet.coreIdea)}
-                </p>
-
-                <div class="stack-xs">
-                  ${mod.cheatSheet.formulas
-                    .map(
-                      (f) => `
-                    <div style="padding: 8px 0; border-top: 0.5px solid var(--separator);">
-                      <div style="font-size: 0.78rem; font-weight: 600; color: var(--ink-primary);">${esc(f.label)}</div>
-                      <div class="formula-pattern">${esc(f.pattern)}</div>
-                    </div>
-                  `
-                    )
-                    .join('')}
-                </div>
-
-                <div class="stack-xs" style="padding-top: 4px; border-top: 0.5px solid var(--separator);">
-                  <div style="font-size: 0.74rem; font-weight: 600; text-transform: uppercase; color: var(--ink-tertiary); padding-top: 4px;">
-                    Pułapki Polaków
-                  </div>
-                  ${mod.cheatSheet.polishTraps
-                    .map(
-                      (t) => `
-                    <div style="padding: 4px 0;">
-                      <div class="trap-wrong">${esc(t.wrong)}</div>
-                      <div class="trap-right">${esc(t.right)}</div>
-                      <div class="trap-why">${esc(t.why)}</div>
-                    </div>
-                  `
-                    )
-                    .join('')}
-                </div>
-
-                <div class="row-gap" style="padding-top: 6px;">
-                  <button class="btn btn-sm btn-tinted" data-go-mod="${mod.id}" type="button">Moduł</button>
-                  <button class="btn btn-sm btn-secondary" data-go-quiz="${mod.id}" type="button">Quiz</button>
-                </div>
-              </div>
-            </details>
-          `
-            )
-            .join('')}
-        </div>
-      `
-          : `<div class="group group-pad"><p style="font-size: 0.88rem; color: var(--ink-tertiary);">Brak wyników dla „${esc(query)}”.</p></div>`
-      }
-    </div>
+    <div id="grammar-results" style="margin-top: 14px;"></div>
   `;
 
   const input = root.querySelector('#grammar-search');
-  input?.addEventListener('input', () => {
-    const val = input.value;
-    const pos = input.selectionStart;
-    renderGrammarSection(root, nav, val);
-    const nextInput = root.querySelector('#grammar-search');
-    if (nextInput) {
-      nextInput.focus();
-      nextInput.setSelectionRange(pos, pos);
-    }
-  });
+  const resultsEl = root.querySelector('#grammar-results');
 
-  root.querySelectorAll('[data-go-mod]').forEach((btn) => {
-    btn.addEventListener('click', () => nav.openModule(Number(btn.dataset.goMod)));
-  });
-  root.querySelectorAll('[data-go-quiz]').forEach((btn) => {
-    btn.addEventListener('click', () => nav.startSession('quiz', { moduleId: Number(btn.dataset.goQuiz) }));
-  });
+  function updateResults(query) {
+    const q = (query || '').trim().toLowerCase();
+    const filtered = MODULES.filter((m) => {
+      if (!q) return true;
+      const hay = `${m.code} ${m.title} ${m.subtitle} ${m.cheatSheet.coreIdea} ${m.b1Tag}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    resultsEl.innerHTML = filtered.length
+      ? `
+      <div class="group">
+        ${filtered
+          .map(
+            (mod) => `
+          <details class="ios-details">
+            <summary>
+              <span style="display: flex; align-items: baseline; gap: 10px; min-width: 0;">
+                <span class="tabular" style="font-size: 0.78rem; font-weight: 600; color: var(--ink-tertiary); flex-shrink: 0;">${esc(mod.code)}</span>
+                <span class="row-title" style="overflow: hidden; text-overflow: ellipsis;">${esc(mod.title)}</span>
+              </span>
+              <span class="chevron">${icon('chevronRight', 16)}</span>
+            </summary>
+            <div class="ios-details-body stack-sm">
+              <p style="font-size: 0.86rem; color: var(--ink-secondary); line-height: 1.48;">
+                ${esc(mod.cheatSheet.coreIdea)}
+              </p>
+
+              <div class="stack-xs">
+                ${mod.cheatSheet.formulas
+                  .map(
+                    (f) => `
+                  <div style="padding: 8px 0; border-top: 0.5px solid var(--separator);">
+                    <div style="font-size: 0.78rem; font-weight: 600; color: var(--ink-primary);">${esc(f.label)}</div>
+                    <div class="formula-pattern">${esc(f.pattern)}</div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <div class="stack-xs" style="padding-top: 4px; border-top: 0.5px solid var(--separator);">
+                <div style="font-size: 0.74rem; font-weight: 600; text-transform: uppercase; color: var(--ink-tertiary); padding-top: 4px;">
+                  Pułapki Polaków
+                </div>
+                ${mod.cheatSheet.polishTraps
+                  .map(
+                    (t) => `
+                  <div style="padding: 4px 0;">
+                    <div class="trap-wrong">${esc(t.wrong)}</div>
+                    <div class="trap-right">${esc(t.right)}</div>
+                    <div class="trap-why">${esc(t.why)}</div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <div class="row-gap" style="padding-top: 6px;">
+                <button class="btn btn-sm btn-tinted" data-go-mod="${mod.id}" type="button">Moduł</button>
+                <button class="btn btn-sm btn-secondary" data-go-quiz="${mod.id}" type="button">Quiz</button>
+              </div>
+            </div>
+          </details>
+        `
+          )
+          .join('')}
+      </div>
+    `
+      : `<div class="group group-pad"><p style="font-size: 0.88rem; color: var(--ink-tertiary);">Brak wyników dla „${esc(query)}”.</p></div>`;
+
+    resultsEl.querySelectorAll('[data-go-mod]').forEach((btn) => {
+      btn.addEventListener('click', () => nav.openModule(Number(btn.dataset.goMod)));
+    });
+    resultsEl.querySelectorAll('[data-go-quiz]').forEach((btn) => {
+      btn.addEventListener('click', () => nav.startSession('quiz', { moduleId: Number(btn.dataset.goQuiz) }));
+    });
+  }
+
+  input?.addEventListener('input', () => updateResults(input.value));
+  updateResults(initialQuery);
 }
 
-function renderPhrasesSection(root, nav, query) {
-  const q = (query || '').trim().toLowerCase();
-
+// Keep <input> permanent in DOM so iOS Safari NEVER dismisses the keyboard while typing!
+function renderPhrasesSection(root, nav, initialQuery) {
   root.innerHTML = `
     <input
       id="phrase-search"
       class="ios-search"
       type="search"
       placeholder="Szukaj zwrotu..."
-      value="${esc(query)}"
+      value="${esc(initialQuery)}"
       aria-label="Szukaj w banku zwrotów"
     />
-
-    <div>
-      ${PHRASEBOOK.map((group) => {
-        const items = group.items.filter(
-          (it) => !q || `${it.en} ${it.pl} ${group.title}`.toLowerCase().includes(q)
-        );
-        if (!items.length) return '';
-        return `
-          <div class="section-header">
-            <span class="section-label">${esc(group.title)}</span>
-          </div>
-          <div class="group">
-            ${items
-              .map(
-                (it) => `
-              <div class="list-row">
-                <div class="row-main">
-                  <div class="row-title">${esc(it.en)}</div>
-                  <div class="row-sub">${esc(it.pl)}</div>
-                </div>
-                <div class="row-gap" style="gap: 2px;">
-                  <button class="header-icon-btn" data-say="${esc(it.en)}" type="button" aria-label="Odsłuchaj">${icon('volume', 16)}</button>
-                  <button class="header-icon-btn" data-copy="${esc(it.en)}" type="button" aria-label="Kopiuj">${icon('copy', 15)}</button>
-                </div>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-        `;
-      }).join('')}
-    </div>
+    <div id="phrase-results"></div>
   `;
 
   const input = root.querySelector('#phrase-search');
-  input?.addEventListener('input', () => {
-    const val = input.value;
-    const pos = input.selectionStart;
-    renderPhrasesSection(root, nav, val);
-    const nextInput = root.querySelector('#phrase-search');
-    if (nextInput) {
-      nextInput.focus();
-      nextInput.setSelectionRange(pos, pos);
-    }
-  });
+  const resultsEl = root.querySelector('#phrase-results');
 
-  root.querySelectorAll('[data-say]').forEach((btn) => {
-    btn.addEventListener('click', () => speakText(btn.dataset.say));
-  });
+  function updateResults(query) {
+    const q = (query || '').trim().toLowerCase();
+    let totalMatches = 0;
 
-  root.querySelectorAll('[data-copy]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(btn.dataset.copy);
-        nav.toast('Skopiowano');
-      } catch {
-        nav.toast('Zaznacz tekst, by skopiować');
-      }
+    const html = PHRASEBOOK.map((group) => {
+      const items = group.items.filter(
+        (it) => !q || `${it.en} ${it.pl} ${group.title}`.toLowerCase().includes(q)
+      );
+      if (!items.length) return '';
+      totalMatches += items.length;
+      return `
+        <div class="section-header">
+          <span class="section-label">${esc(group.title)}</span>
+        </div>
+        <div class="group">
+          ${items
+            .map(
+              (it, idx) => `
+            <div class="list-row">
+              <div class="row-main">
+                <div class="row-title">${esc(it.en)}</div>
+                <div class="row-sub">${esc(it.pl)}</div>
+              </div>
+              <div class="row-gap" style="gap: 2px;">
+                <button
+                  class="header-icon-btn"
+                  data-say="${esc(it.en)}"
+                  data-speak-id="phrase-${group.id}-${idx}"
+                  type="button"
+                  aria-label="Odsłuchaj"
+                >${icon('volume', 16)}</button>
+                <button class="header-icon-btn" data-copy="${esc(it.en)}" type="button" aria-label="Kopiuj">${icon('copy', 15)}</button>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+    }).join('');
+
+    resultsEl.innerHTML =
+      totalMatches > 0
+        ? html
+        : `<div class="group group-pad" style="margin-top: 14px;"><p style="font-size: 0.88rem; color: var(--ink-tertiary);">Brak zwrotów dla „${esc(query)}”.</p></div>`;
+
+    resultsEl.querySelectorAll('[data-say]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speakText(btn.dataset.say, {
+          id: btn.dataset.speakId,
+          onError: (msg) => nav.toast(msg)
+        });
+      });
     });
-  });
+
+    resultsEl.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          nav.toast('Skopiowano');
+        } catch {
+          nav.toast('Zaznacz tekst, by skopiować');
+        }
+      });
+    });
+  }
+
+  input?.addEventListener('input', () => updateResults(input.value));
+  updateResults(initialQuery);
 }
 
 function renderMaterialsSection(root, nav, filter) {
@@ -284,11 +293,20 @@ function renderSettingsSection(root, nav, state) {
             .join('')}
         </div>
       </div>
-      <button id="btn-test-voice" class="list-row" type="button">
-        <span class="row-title" style="color: var(--tint);">Przetestuj głos lektora</span>
+      <button
+        id="btn-test-voice"
+        class="list-row"
+        data-speak-id="settings-test-voice"
+        data-speak-idle-label="Przetestuj głos lektora"
+        type="button"
+      >
+        <span class="row-title" style="color: var(--tint);" data-speak-label>Przetestuj głos lektora</span>
         <span style="color: var(--tint);">${icon('volume', 17)}</span>
       </button>
     </div>
+    <p class="section-footer">
+      Na iPhonie syntezator mowy wymaga wyłączonego trybu cichego (przełącznik z boku telefonu) lub podłączonych słuchawek.
+    </p>
 
     <!-- iOS Settings Style: App & Appearance -->
     <div class="section-header">
@@ -364,7 +382,10 @@ function renderSettingsSection(root, nav, state) {
   });
 
   root.querySelector('#btn-test-voice')?.addEventListener('click', () => {
-    speakText("Hi! Let's practise clear, natural B1 English together.");
+    speakText("Hi! Let's practise clear, natural B1 English together.", {
+      id: 'settings-test-voice',
+      onError: (msg) => nav.toast(msg)
+    });
   });
 
   root.querySelector('#btn-settings-install')?.addEventListener('click', () => nav.openInstallGuide());
@@ -400,6 +421,8 @@ function renderSettingsSection(root, nav, state) {
         nav.goTab('today');
       } catch (err) {
         nav.toast(err.message || 'Nieprawidłowy plik kopii');
+      } finally {
+        e.target.value = '';
       }
     };
     reader.readAsText(file);

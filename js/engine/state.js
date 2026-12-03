@@ -110,9 +110,7 @@ export function markModuleStepDone(moduleId, stepKey, winLabel, minutes = 3) {
     }
   };
 
-  logActivity(minutes, winLabel || null, moduleId, !wasDone);
-
-  // Auto-advance activeModuleId if current module just reached 5/5!
+  // Auto-advance activeModuleId if current module just reached 5/5
   if (Number(moduleId) === Number(state.activeModuleId)) {
     const comp = getModuleCompletion(moduleId);
     if (comp.isComplete) {
@@ -123,7 +121,7 @@ export function markModuleStepDone(moduleId, stepKey, winLabel, minutes = 3) {
     }
   }
 
-  saveState();
+  logActivity(minutes, winLabel || null, moduleId, !wasDone);
 }
 
 export function toggleModuleStep(moduleId, stepKey) {
