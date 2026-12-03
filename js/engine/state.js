@@ -318,18 +318,56 @@ export function getRecommendedAction(mode = state.mode) {
   };
 }
 
-export function exportStateJson() {
-  return JSON.stringify(state, null, 2);
+export function exportStateJson(compact = false) {
+  return compact ? JSON.stringify(state) : JSON.stringify(state, null, 2);
 }
 
 export function importStateJson(rawJson) {
-  const parsed = JSON.parse(rawJson);
-  if (!parsed || typeof parsed !== 'object' || !('activeModuleId' in parsed)) {
-    throw new Error('Nieprawidłowy format kopii zapasowej Kompas B1.');
+  const trimmed = String(rawJson || '').trim();
+  if (!trimmed) {
+    throw new Error('Brak danych — najpierw skopiuj postępy w Safari.');
   }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new Error('Nieprawidłowy kod kopii — skopiuj dane przyciskiem „Kopiuj postępy do schowka”.');
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !('activeModuleId' in parsed)) {
+    throw new Error('To nie jest prawidłowa kopia zapasowa Kompas B1.');
+  }
+
+  const defaults = createDefaultState();
+  const modId = Number(parsed.activeModuleId);
+
   state = {
-    ...createDefaultState(),
-    ...parsed
+    ...defaults,
+    ...parsed,
+    activeModuleId:
+      Number.isFinite(modId) && modId >= 1 && modId <= MODULES.length ? modId : defaults.activeModuleId,
+    moduleSteps:
+      parsed.moduleSteps && typeof parsed.moduleSteps === 'object' && !Array.isArray(parsed.moduleSteps)
+        ? parsed.moduleSteps
+        : defaults.moduleSteps,
+    srs:
+      parsed.srs && typeof parsed.srs === 'object' && !Array.isArray(parsed.srs)
+        ? parsed.srs
+        : defaults.srs,
+    activityByDay:
+      parsed.activityByDay && typeof parsed.activityByDay === 'object' && !Array.isArray(parsed.activityByDay)
+        ? parsed.activityByDay
+        : defaults.activityByDay,
+    writingDrafts:
+      parsed.writingDrafts && typeof parsed.writingDrafts === 'object' && !Array.isArray(parsed.writingDrafts)
+        ? parsed.writingDrafts
+        : defaults.writingDrafts,
+    recentWins: Array.isArray(parsed.recentWins) ? parsed.recentWins : defaults.recentWins,
+    resumableSession:
+      parsed.resumableSession && typeof parsed.resumableSession === 'object' && !Array.isArray(parsed.resumableSession)
+        ? parsed.resumableSession
+        : null
   };
   saveState();
   return state;

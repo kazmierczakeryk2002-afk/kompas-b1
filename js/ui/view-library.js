@@ -326,18 +326,28 @@ function renderSettingsSection(root, nav, state) {
       </button>
     </div>
 
-    <!-- iOS Settings Style: Backup -->
+    <!-- iOS Settings Style: Backup & Safari Transfer -->
     <div class="section-header">
-      <span class="section-label">Kopia zapasowa postępów</span>
+      <span class="section-label">Kopia zapasowa i przenoszenie</span>
     </div>
     <div class="group">
+      <button id="btn-export-copy" class="list-row" type="button">
+        <div class="row-main">
+          <div class="row-title" style="color: var(--tint);">Kopiuj postępy do schowka</div>
+          <div class="row-sub">Zrób to w Safari, żeby przenieść wynik do ikony na ekranie</div>
+        </div>
+        <span style="color: var(--tint);">${icon('copy', 16)}</span>
+      </button>
+      <button id="btn-import-paste" class="list-row" type="button">
+        <div class="row-main">
+          <div class="row-title" style="color: var(--tint);">Wklej postępy ze schowka</div>
+          <div class="row-sub">Wklej kod skopiowany wcześniej w Safari lub na innym urządzeniu</div>
+        </div>
+        <span style="color: var(--tint);">${icon('clipboard', 16)}</span>
+      </button>
       <button id="btn-export-download" class="list-row" type="button">
         <span class="row-title" style="color: var(--tint);">Pobierz plik kopii (JSON)</span>
         <span class="chevron">${icon('download', 16)}</span>
-      </button>
-      <button id="btn-export-copy" class="list-row" type="button">
-        <span class="row-title" style="color: var(--tint);">Kopiuj dane do schowka</span>
-        <span class="chevron">${icon('copy', 15)}</span>
       </button>
       <label class="list-row" style="cursor: pointer;">
         <span class="row-title" style="color: var(--tint);">Przywróć z pliku kopii</span>
@@ -346,7 +356,7 @@ function renderSettingsSection(root, nav, state) {
       </label>
     </div>
     <p class="section-footer">
-      Wszystkie postępy zapisują się lokalnie na telefonie bez zakładania konta.
+      Na iPhonie Safari i ikona na ekranie głównym mają osobną pamięć (ograniczenie iOS). Skopiuj postępy w Safari, wklej je w aplikacji z ikony i dalej korzystaj już tylko z ikony.
     </p>
 
     <!-- Destructive Action -->
@@ -391,7 +401,7 @@ function renderSettingsSection(root, nav, state) {
   root.querySelector('#btn-settings-install')?.addEventListener('click', () => nav.openInstallGuide());
 
   root.querySelector('#btn-export-download')?.addEventListener('click', () => {
-    const blob = new Blob([exportStateJson()], { type: 'application/json' });
+    const blob = new Blob([exportStateJson(false)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -402,12 +412,18 @@ function renderSettingsSection(root, nav, state) {
   });
 
   root.querySelector('#btn-export-copy')?.addEventListener('click', async () => {
+    const payload = exportStateJson(true);
     try {
-      await navigator.clipboard.writeText(exportStateJson());
-      nav.toast('Skopiowano JSON');
+      if (!navigator.clipboard?.writeText) throw new Error('no-clipboard');
+      await navigator.clipboard.writeText(payload);
+      nav.toast('Skopiowano! Teraz otwórz ikonę i wklej');
     } catch {
-      nav.toast('Użyj opcji „Pobierz plik kopii”');
+      openCopyFallbackModal(nav, payload);
     }
+  });
+
+  root.querySelector('#btn-import-paste')?.addEventListener('click', () => {
+    openPasteImportModal(nav);
   });
 
   root.querySelector('#input-import-file')?.addEventListener('change', (e) => {
@@ -435,4 +451,117 @@ function renderSettingsSection(root, nav, state) {
       nav.goTab('today');
     }
   });
+}
+
+function openCopyFallbackModal(nav, payload) {
+  nav.openModal(
+    `
+    <div class="modal-sheet stack-md" role="dialog" aria-modal="true" aria-labelledby="copy-fallback-title">
+      <div class="row-between" style="padding: 0 4px;">
+        <h2 id="copy-fallback-title" style="font-size: 1.06rem; font-weight: 600;">Skopiuj kod postępów</h2>
+        <button id="modal-close-x" class="btn-plain" type="button">Gotowe</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--ink-secondary); padding: 0 4px;">
+        Zaznacz poniższy tekst, wybierz „Kopiuj”, a potem otwórz aplikację z ikony na ekranie głównym i użyj „Wklej postępy ze schowka”.
+      </p>
+      <textarea
+        id="copy-fallback-area"
+        class="writing-area"
+        readonly
+        style="min-height: 112px; font-family: var(--font-mono);"
+      >${esc(payload)}</textarea>
+      <button id="btn-select-all-copy" class="btn btn-full btn-primary" type="button">Zaznacz cały kod</button>
+    </div>
+  `,
+    (el, close) => {
+      const area = el.querySelector('#copy-fallback-area');
+      el.querySelector('#modal-close-x')?.addEventListener('click', close);
+      el.querySelector('#btn-select-all-copy')?.addEventListener('click', () => {
+        if (!area) return;
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, area.value.length);
+        try {
+          if (document.execCommand('copy')) {
+            nav.toast('Skopiowano! Teraz otwórz ikonę i wklej');
+            close();
+            return;
+          }
+        } catch {
+          // User can tap native iOS Copy pill on selected text
+        }
+        nav.toast('Zaznaczono — stuknij „Kopiuj”');
+      });
+    }
+  );
+}
+
+function openPasteImportModal(nav) {
+  nav.openModal(
+    `
+    <div class="modal-sheet stack-md" role="dialog" aria-modal="true" aria-labelledby="paste-import-title">
+      <div class="row-between" style="padding: 0 4px;">
+        <h2 id="paste-import-title" style="font-size: 1.06rem; font-weight: 600;">Wklej postępy ze schowka</h2>
+        <button id="modal-close-x" class="btn-plain" type="button">Anuluj</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--ink-secondary); padding: 0 4px; line-height: 1.45;">
+        Najpierw w Safari kliknij <strong>Kopiuj postępy do schowka</strong>, potem tutaj naciśnij przycisk poniżej albo wklej kod w pole.
+      </p>
+      <button id="btn-clipboard-auto" class="btn btn-full btn-primary" type="button">
+        ${icon('clipboard', 16)} Wklej ze schowka i przywróć
+      </button>
+      <textarea
+        id="paste-import-input"
+        class="writing-area"
+        style="min-height: 112px; font-family: var(--font-mono);"
+        placeholder='Lub stuknij tutaj → wybierz „Wklej” (kod zaczyna się od {"version":1...)'
+      ></textarea>
+      <div id="paste-import-msg" class="feedback-strip bad hidden"></div>
+      <button id="btn-paste-apply" class="btn btn-full btn-soft" type="button">Przywróć z pola powyżej</button>
+    </div>
+  `,
+    (el, close) => {
+      const input = el.querySelector('#paste-import-input');
+      const msgEl = el.querySelector('#paste-import-msg');
+
+      function showMsg(text, isError = true) {
+        if (!msgEl) return;
+        msgEl.textContent = text;
+        msgEl.classList.remove('hidden', 'ok', 'bad');
+        msgEl.classList.add(isError ? 'bad' : 'ok');
+      }
+
+      function tryRestore(rawText) {
+        try {
+          importStateJson(rawText);
+          close();
+          nav.toast('Przeniesiono postępy!');
+          nav.goTab('today');
+        } catch (err) {
+          showMsg(err.message || 'Nieprawidłowy kod kopii', true);
+        }
+      }
+
+      el.querySelector('#modal-close-x')?.addEventListener('click', close);
+
+      el.querySelector('#btn-clipboard-auto')?.addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard?.readText) throw new Error('unsupported');
+          const text = await navigator.clipboard.readText();
+          if (input && text) input.value = text;
+          tryRestore(text);
+        } catch {
+          showMsg(
+            'Stuknij w pole tekstowe poniżej, wybierz „Wklej” z menu iPhone’a, a następnie kliknij „Przywróć z pola powyżej”.',
+            true
+          );
+          input?.focus();
+        }
+      });
+
+      el.querySelector('#btn-paste-apply')?.addEventListener('click', () => {
+        tryRestore(input?.value || '');
+      });
+    }
+  );
 }

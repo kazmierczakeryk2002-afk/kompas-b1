@@ -96,11 +96,45 @@ function showToast(msg) {
   }, 2800);
 }
 
-function openInstallGuide() {
-  if (!modalRootEl) return;
+let closeActiveModal = null;
+
+function openModal(html, onMount) {
+  if (!modalRootEl) return null;
+  if (closeActiveModal) closeActiveModal();
+
   modalRootEl.classList.remove('hidden');
   modalRootEl.setAttribute('aria-hidden', 'false');
-  modalRootEl.innerHTML = `
+  modalRootEl.innerHTML = html;
+
+  const onBackdropClick = (e) => {
+    if (e.target === modalRootEl) close();
+  };
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') close();
+  };
+
+  function close() {
+    modalRootEl.removeEventListener('click', onBackdropClick);
+    window.removeEventListener('keydown', onKeyDown);
+    modalRootEl.classList.add('hidden');
+    modalRootEl.setAttribute('aria-hidden', 'true');
+    modalRootEl.innerHTML = '';
+    if (closeActiveModal === close) closeActiveModal = null;
+  }
+
+  closeActiveModal = close;
+  modalRootEl.addEventListener('click', onBackdropClick);
+  window.addEventListener('keydown', onKeyDown);
+
+  if (typeof onMount === 'function') {
+    onMount(modalRootEl, close);
+  }
+  return close;
+}
+
+function openInstallGuide() {
+  openModal(
+    `
     <div class="modal-sheet stack-md" role="dialog" aria-modal="true" aria-labelledby="install-title">
       <div class="row-between" style="padding: 0 4px;">
         <h2 id="install-title" style="font-size: 1.08rem; font-weight: 600;">Dodaj na ekran iPhone'a</h2>
@@ -125,30 +159,21 @@ function openInstallGuide() {
             <div class="row-sub">Aplikacja otworzy się na pełnym ekranie i zadziała bez internetu.</div>
           </div>
         </div>
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">Masz już postępy w Safari?</div>
+            <div class="row-sub">iOS trzyma dane Safari i ikony osobno. Wejdź w Baza → Opcje, kliknij „Kopiuj postępy do schowka” w Safari, a potem „Wklej postępy ze schowka” w ikonie.</div>
+          </div>
+        </div>
       </div>
       <button id="modal-close-btn" class="btn btn-full btn-primary" type="button">Zamknij</button>
     </div>
-  `;
-
-  const onBackdropClick = (e) => {
-    if (e.target === modalRootEl) close();
-  };
-  const onKeyDown = (e) => {
-    if (e.key === 'Escape') close();
-  };
-
-  function close() {
-    modalRootEl.removeEventListener('click', onBackdropClick);
-    window.removeEventListener('keydown', onKeyDown);
-    modalRootEl.classList.add('hidden');
-    modalRootEl.setAttribute('aria-hidden', 'true');
-    modalRootEl.innerHTML = '';
-  }
-
-  modalRootEl.querySelector('#modal-close-x')?.addEventListener('click', close);
-  modalRootEl.querySelector('#modal-close-btn')?.addEventListener('click', close);
-  modalRootEl.addEventListener('click', onBackdropClick);
-  window.addEventListener('keydown', onKeyDown);
+  `,
+    (el, close) => {
+      el.querySelector('#modal-close-x')?.addEventListener('click', close);
+      el.querySelector('#modal-close-btn')?.addEventListener('click', close);
+    }
+  );
 }
 
 const nav = {
@@ -194,6 +219,7 @@ const nav = {
     render();
   },
   toast: showToast,
+  openModal,
   openInstallGuide
 };
 
