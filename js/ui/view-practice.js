@@ -394,7 +394,6 @@ function renderSrsRunner(container, nav, params = {}) {
   }
 
   let revealed = false;
-  let showHint = false;
   let ratedCount = 0;
 
   function persistDraft() {
@@ -525,26 +524,9 @@ function renderSrsRunner(container, nav, params = {}) {
             </div>
           `
               : `
-            <div class="stack-xs">
-              ${
-                showHint
-                  ? `
-                <div class="hint-box">
-                  <div class="explain-kicker" style="color: var(--tint); margin-bottom: 2px;">Podpowiedź · jak ułożyć</div>
-                  <div style="font-weight: 500;">${esc(schemaText)}</div>
-                </div>
-              `
-                  : ''
-              }
-              <button id="btn-reveal-card" class="btn btn-full btn-primary" type="button">
-                Pokaż zdanie
-              </button>
-              ${
-                !showHint
-                  ? `<button id="btn-card-hint" class="btn btn-full btn-plain" type="button" style="font-size: 0.86rem;">Podpowiedź (schemat zdania)</button>`
-                  : ''
-              }
-            </div>
+            <button id="btn-reveal-card" class="btn btn-full btn-primary" type="button">
+              Pokaż zdanie
+            </button>
           `
           }
         </div>
@@ -578,14 +560,8 @@ function renderSrsRunner(container, nav, params = {}) {
       nav.goBack();
     });
 
-    container.querySelector('#btn-card-hint')?.addEventListener('click', () => {
-      showHint = true;
-      renderCard(false);
-    });
-
     container.querySelector('#btn-reveal-card')?.addEventListener('click', () => {
       revealed = true;
-      showHint = false;
       renderCard(false);
       // In Home mode, play directly inside the click handler (never pre-cancelled!)
       if (getState().mode === 'home') {
@@ -621,7 +597,6 @@ function renderSrsRunner(container, nav, params = {}) {
         }
         index += 1;
         revealed = false;
-        showHint = false;
         renderCard(true);
       });
     });
