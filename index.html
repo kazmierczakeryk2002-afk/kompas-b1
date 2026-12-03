@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kompas B1 — Centrum Nauki Angielskiego</title>
+  <meta name="description" content="Uporządkowany plan nauki angielskiego od A2+ do B1. Tryb cichy w pracy, sesje domowe z audio i mówieniem, powtórki SRS i przygotowanie pod egzamin B1." />
+  <meta name="theme-color" content="#165E57" />
+
+  <!-- iOS PWA standalone experience -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kompas B1" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- Typography with full Polish (latin-ext) support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Lora:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Top App Header -->
+    <header id="app-header" class="app-header">
+      <div class="header-row">
+        <button id="brand-btn" class="brand-mark" type="button" aria-label="Kompas B1 — strona główna">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="28" height="28" />
+          <div class="brand-text">
+            <span class="brand-name">Kompas B1</span>
+            <span id="header-context" class="brand-sub">A2+ → B1</span>
+          </div>
+        </button>
+
+        <div class="header-actions">
+          <button id="mode-quick-pill" class="mode-pill" type="button" aria-label="Przełącz tryb nauki: W pracy lub W domu">
+            <span class="mode-pill-dot" aria-hidden="true"></span>
+            <span id="mode-quick-label">W pracy</span>
+          </button>
+          <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Przełącz motyw jasny lub ciemny" title="Motyw">
+            <span id="theme-icon-slot"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="app-main" class="app-main" tabindex="-1"></main>
+
+    <!-- Bottom iOS-style Navigation Bar -->
+    <nav id="app-nav" class="bottom-nav" aria-label="Nawigacja główna">
+      <button id="nav-today" class="nav-item" data-tab="today" type="button">
+        <span class="nav-icon" data-icon="compass"></span>
+        <span class="nav-label">Dziś</span>
+      </button>
+      <button id="nav-roadmap" class="nav-item" data-tab="roadmap" type="button">
+        <span class="nav-icon" data-icon="map"></span>
+        <span class="nav-label">Mapa B1</span>
+      </button>
+      <button id="nav-practice" class="nav-item" data-tab="practice" type="button">
+        <span class="nav-icon" data-icon="layers"></span>
+        <span class="nav-label">Trening</span>
+        <span id="nav-srs-badge" class="nav-badge hidden" aria-label="Powtórki do zrobienia"></span>
+      </button>
+      <button id="nav-library" class="nav-item" data-tab="library" type="button">
+        <span class="nav-icon" data-icon="book"></span>
+        <span class="nav-label">Baza</span>
+      </button>
+    </nav>
+
+    <!-- Non-intrusive Toast Notification -->
+    <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+
+    <!-- Modal Layer (for Confirmations / Quick Preview / iOS Install Guide) -->
+    <div id="modal-root" class="modal-root hidden" aria-hidden="true"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
