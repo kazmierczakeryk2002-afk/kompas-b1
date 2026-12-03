@@ -24,10 +24,14 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#11151A' : '#165E57');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
+  }
+  const appleBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (appleBar) {
+    appleBar.setAttribute('content', theme === 'dark' ? 'black-translucent' : 'default');
   }
   if (themeIconSlot) {
-    themeIconSlot.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon', 17);
+    themeIconSlot.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon', 18);
   }
 }
 
@@ -35,24 +39,19 @@ function syncChrome() {
   const state = getState();
   applyTheme(state.theme || 'light');
 
-  // Update header quick mode pill (crisp single-line on 375px iPhones)
-  if (modePillEl && modeLabelEl) {
-    modePillEl.setAttribute('data-mode', state.mode);
+  if (modeLabelEl) {
     modeLabelEl.textContent = state.mode === 'work' ? 'W pracy' : 'W domu';
   }
 
-  // Update active module indicator under brand
   const mod = getModuleById(state.activeModuleId);
   if (headerContextEl) {
-    headerContextEl.textContent = `${mod.code}/12 · A2+ → B1`;
+    headerContextEl.textContent = `${mod.code}/12`;
   }
 
-  // Update bottom nav active state
   document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === route.tab);
   });
 
-  // Update SRS due badge
   const due = getDueCount();
   if (srsBadgeEl) {
     if (due > 0) {
@@ -75,7 +74,7 @@ function showToast(msg) {
     if (el.parentNode === toastRootEl) {
       el.remove();
     }
-  }, 2600);
+  }, 2400);
 }
 
 function openInstallGuide() {
@@ -84,28 +83,31 @@ function openInstallGuide() {
   modalRootEl.setAttribute('aria-hidden', 'false');
   modalRootEl.innerHTML = `
     <div class="modal-sheet stack-md" role="dialog" aria-modal="true" aria-labelledby="install-title">
-      <div class="row-between">
-        <h2 id="install-title" style="font-size: 1.08rem; font-weight: 800;">Dodaj Kompas B1 na ekran iPhone'a</h2>
-        <button id="modal-close-x" class="icon-btn" type="button" aria-label="Zamknij">×</button>
+      <div class="row-between" style="padding: 0 4px;">
+        <h2 id="install-title" style="font-size: 1.08rem; font-weight: 600;">Dodaj na ekran iPhone'a</h2>
+        <button id="modal-close-x" class="btn-plain" type="button">Gotowe</button>
       </div>
-      <p style="font-size: 0.85rem; color: var(--ink-secondary); line-height: 1.5;">
-        Dzięki temu aplikacja otworzy się jak natywna apka na pełnym ekranie, z ikoną na pulpicie i dostępem nawet bez internetu:
-      </p>
-      <div class="stack-sm">
-        <div class="formula-item">
-          <div class="formula-label">Krok 1</div>
-          <div class="formula-example">Otwórz link tej aplikacji w przeglądarce <strong>Safari</strong> na iPhonie.</div>
+      <div class="group">
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">1. Otwórz w Safari</div>
+            <div class="row-sub">Wejdź na stronę Kompas B1 w systemowej przeglądarce Safari.</div>
+          </div>
         </div>
-        <div class="formula-item">
-          <div class="formula-label">Krok 2</div>
-          <div class="formula-example">Kliknij ikonę <strong>Udostępnij</strong> (kwadrat ze strzałką w górę na dole ekranu).</div>
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">2. Kliknij Udostępnij</div>
+            <div class="row-sub">Ikona kwadratu ze strzałką w górę na dolnym pasku Safari.</div>
+          </div>
         </div>
-        <div class="formula-item">
-          <div class="formula-label">Krok 3</div>
-          <div class="formula-example">Przewiń w dół i wybierz <strong>Dodaj do ekranu początkowego</strong> → <strong>Dodaj</strong>.</div>
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">3. Dodaj do ekranu początkowego</div>
+            <div class="row-sub">Aplikacja otworzy się na pełnym ekranie i zadziała bez internetu.</div>
+          </div>
         </div>
       </div>
-      <button id="modal-close-btn" class="btn btn-full btn-primary" type="button">Jasne, gotowe</button>
+      <button id="modal-close-btn" class="btn btn-full btn-primary" type="button">Zamknij</button>
     </div>
   `;
 
@@ -156,7 +158,7 @@ const nav = {
   },
   setMode(mode) {
     updateState({ mode });
-    showToast(mode === 'work' ? 'Tryb W pracy: cicho i przerywalnie' : 'Tryb W domu: lektor, mówienie i zadania B1');
+    showToast(mode === 'work' ? 'Tryb: W pracy (cichy)' : 'Tryb: W domu (audio)');
     render();
   },
   toast: showToast,
@@ -177,8 +179,7 @@ function render() {
   } else if (route.tab === 'roadmap') {
     renderRoadmapView(mainEl, nav, route.moduleId);
   } else if (route.tab === 'practice') {
-    const state = getState();
-    renderPracticeHub(mainEl, nav, state.mode === 'work' ? 'all' : 'all');
+    renderPracticeHub(mainEl, nav, 'all');
   } else if (route.tab === 'library') {
     renderLibraryView(mainEl, nav);
   }
@@ -186,17 +187,15 @@ function render() {
 
 // Inject bottom nav icons
 document.querySelectorAll('.nav-icon[data-icon]').forEach((slot) => {
-  slot.innerHTML = icon(slot.dataset.icon, 21);
+  slot.innerHTML = icon(slot.dataset.icon, 22);
 });
 
-// Wire bottom nav
 document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     nav.goTab(btn.dataset.tab);
   });
 });
 
-// Wire header brand, mode pill, and theme button
 document.getElementById('brand-btn')?.addEventListener('click', () => nav.goTab('today'));
 
 modePillEl?.addEventListener('click', () => {
@@ -208,22 +207,16 @@ themeBtnEl?.addEventListener('click', () => {
   const next = getState().theme === 'dark' ? 'light' : 'dark';
   updateState({ theme: next });
   applyTheme(next);
-  showToast(next === 'dark' ? 'Włączono tryb wieczorny' : 'Włączono jasny motyw papierowy');
 });
 
-// Sync chrome automatically whenever state updates
 subscribe(() => {
   syncChrome();
 });
 
-// Register offline PWA Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // ignore on non-HTTPS local preview if restricted
-    });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
-// Initial render
 render();

@@ -42,7 +42,7 @@ function countWords(text) {
 }
 
 // ============================================================================
-// PRACTICE HUB ("Trening" Tab)
+// PRACTICE HUB ("Trening" Tab — Native iOS Inset Grouped List)
 // ============================================================================
 export function renderPracticeHub(container, nav, filter = 'all') {
   cleanupPractice();
@@ -54,150 +54,161 @@ export function renderPracticeHub(container, nav, filter = 'all') {
     {
       id: 'srs',
       mode: 'work',
-      badge: dueCount > 0 ? `${dueCount} do powtórki` : 'Na bieżąco',
-      badgeClass: dueCount > 0 ? 'tag-work' : 'tag-success',
-      duration: '3–5 min · Cichy',
+      glyph: 'layers',
+      color: 'orange',
       title: 'Powtórki zdań (SRS)',
-      desc: 'Aktywne przypominanie pełnych zdań z inteligentnymi odstępami czasu. Działa po cichu, zapisuje po każdej karcie.',
-      cta: dueCount > 0 ? `Powtórz teraz (${dueCount})` : `Ćwicz zdania z ${activeMod.code}`,
+      sub: 'Aktywne przypominanie · cicho, zapis po karcie',
+      meta: dueCount > 0 ? `${dueCount} dziś` : 'Na bieżąco',
       action: () => nav.startSession('srs', { queueMode: dueCount > 0 ? 'due' : 'module', moduleId: activeMod.id })
     },
     {
       id: 'sprint',
       mode: 'work',
-      badge: 'Cichy · Interleaving',
-      badgeClass: 'tag-work',
-      duration: '3 min · 6 pytań',
+      glyph: 'compass',
+      color: 'blue',
       title: 'Szybki Sprint Gramatyczny',
-      desc: 'Mieszanka 6 praktycznych pytań z Twojego aktualnego i poprzednich modułów — utrwala refleks w przerwie w pracy.',
-      cta: 'Start sprintu',
+      sub: '6 wymieszanych pytań z przerobionych modułów',
+      meta: '3 min',
       action: () => nav.startSession('sprint', { moduleId: activeMod.id })
     },
     {
       id: 'builder',
       mode: 'work',
-      badge: 'Cichy · Kciukiem',
-      badgeClass: 'tag-work',
-      duration: '3 min · Bez pisania',
-      title: 'Układanka Zdań (Szyk zdania)',
-      desc: `Klikaj kafelki słów w naturalnej kolejności (Moduł ${activeMod.id}: ${activeMod.code}). Idealne w pracy bez klawiatury.`,
-      cta: `Ułóż zdania (${activeMod.code})`,
+      glyph: 'edit',
+      color: 'green',
+      title: 'Układanka Zdań',
+      sub: `Naturalny szyk słów kciukiem (${activeMod.code})`,
+      meta: '3 min',
       action: () => nav.startSession('builder', { moduleId: activeMod.id })
     },
     {
       id: 'shadowing',
       mode: 'home',
-      badge: 'W domu · Lektor',
-      badgeClass: 'tag-home',
-      duration: '6–10 min · Audio',
+      glyph: 'headphones',
+      color: 'teal',
       title: 'Shadowing Audio Lab',
-      desc: 'Słuchasz naturalnego zdania po angielsku (UK/US, 0.75x–1.0x) i od razu powtarzasz na głos. Najskuteczniejsza metoda na płynność.',
-      cta: `Otwórz studio (${activeMod.code})`,
+      sub: `Odsłuch i powtarzanie na głos za lektorem (${activeMod.code})`,
+      meta: '6 min',
       action: () => nav.startSession('shadowing', { moduleId: activeMod.id })
     },
     {
       id: 'speaking',
       mode: 'home',
-      badge: 'W domu · Mówienie',
-      badgeClass: 'tag-home',
-      duration: '5–8 min · Timer 60s',
-      title: 'Trener Mówienia (Przełamanie blokady)',
-      desc: 'Scenariusz z życia lub B1, 4 gotowe klocki na start (zero pustki w głowie), timer i wzorcowa odpowiedź do odsłuchania.',
-      cta: `Ćwicz mówienie (${activeMod.code})`,
+      glyph: 'mic',
+      color: 'blue',
+      title: 'Trener Mówienia 60s',
+      sub: `Timer, gotowe klocki na start i wzór (${activeMod.code})`,
+      meta: '8 min',
       action: () => nav.startSession('speaking', { moduleId: activeMod.id })
     },
     {
       id: 'b1task',
       mode: 'home',
-      badge: 'W domu · Pisanie B1',
-      badgeClass: 'tag-home',
-      duration: '8–12 min · Check-lista',
-      title: 'Laboratorium Maili i Pisania B1',
-      desc: 'Napisz krótkiego maila lub tekst z żywym licznikiem słów (cel B1), 4-punktową check-listą i gotowym wzorcem.',
-      cta: `Otwórz zadanie (${activeMod.code})`,
+      glyph: 'book',
+      color: 'charcoal',
+      title: 'Pisanie i Maile B1',
+      sub: `Licznik słów, check-lista i wzorzec (${activeMod.code})`,
+      meta: '10 min',
       action: () => nav.startSession('b1task', { moduleId: activeMod.id })
     },
     {
       id: 'mock',
       mode: 'work',
-      badge: state.mockBestScore !== null ? `Najlepszy: ${state.mockBestScore}/10` : 'PET / TELC',
-      badgeClass: 'tag-accent',
-      duration: '6 min · 10 pytań · Cichy',
-      title: 'Checkpoint B1 (Mini-Egzamin)',
-      desc: 'Przekrojowy sprawdzian B1: komunikaty i parafrazy (Reading), gramatyka w kontekście i naturalne reakcje mailowe.',
-      cta: 'Sprawdź gotowość B1',
+      glyph: 'award',
+      color: 'green',
+      title: 'Checkpoint B1 (PET / TELC)',
+      sub: '10 przekrojowych zadań: czytanie, gramatyka, maile',
+      meta: state.mockBestScore !== null ? `${state.mockBestScore}/10` : '6 min',
       action: () => nav.startSession('mock', {})
     }
   ];
 
-  const visible = items.filter((item) => filter === 'all' || item.mode === filter);
+  const workItems = items.filter((i) => i.mode === 'work');
+  const homeItems = items.filter((i) => i.mode === 'home');
+
+  const renderGroup = (list) => `
+    <div class="group">
+      ${list
+        .map(
+          (it) => `
+        <button class="list-row indent-divider" data-launch="${it.id}" type="button">
+          <span class="ios-glyph ${it.color}">${icon(it.glyph, 16)}</span>
+          <span class="row-main">
+            <div class="row-title">${esc(it.title)}</div>
+            <div class="row-sub">${esc(it.sub)}</div>
+          </span>
+          <span class="row-trailing">
+            <span>${esc(it.meta)}</span>
+            <span class="chevron">${icon('chevronRight', 16)}</span>
+          </span>
+        </button>
+      `
+        )
+        .join('')}
+    </div>
+  `;
 
   container.innerHTML = `
-    <div class="view-enter stack-md">
-      <div>
-        <h1 class="page-title">Trening umiejętności</h1>
-        <p class="page-lead">Krótkie, konkretne narzędzia dopasowane do tego, czy masz teraz ciszę w pracy, czy warunki w domu.</p>
+    <div class="view-enter">
+      <h1 class="large-title">Trening</h1>
+
+      <div class="segmented" role="tablist" aria-label="Filtr trybu ćwiczeń">
+        <button class="seg-btn ${filter === 'all' ? 'active' : ''}" data-filter="all" type="button">Wszystkie</button>
+        <button class="seg-btn ${filter === 'work' ? 'active' : ''}" data-filter="work" type="button">W pracy</button>
+        <button class="seg-btn ${filter === 'home' ? 'active' : ''}" data-filter="home" type="button">W domu</button>
       </div>
 
-      <div class="pill-strip" role="tablist" aria-label="Filtr trybu ćwiczeń">
-        <button class="filter-pill ${filter === 'all' ? 'active' : ''}" data-filter="all" type="button">Wszystkie</button>
-        <button class="filter-pill ${filter === 'work' ? 'active' : ''}" data-filter="work" type="button">W pracy (ciche)</button>
-        <button class="filter-pill ${filter === 'home' ? 'active' : ''}" data-filter="home" type="button">W domu (audio)</button>
+      <!-- Native Picker Row for Active Scope -->
+      <div class="section-header">
+        <span class="section-label">Zakres materiału</span>
       </div>
-
-      <!-- Active Module Selector for Practice -->
-      <div class="card" style="padding: 13px 15px; background: var(--bg-surface-subtle);">
-        <div class="row-between" style="gap: 10px;">
-          <label for="practice-module-select" style="font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary); white-space: nowrap;">
-            Zakres ćwiczeń:
-          </label>
-          <select id="practice-module-select" style="flex: 1; min-width: 0; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; font-weight: 600;">
+      <div class="group">
+        <div class="list-row">
+          <label for="practice-module-select" class="row-title">Aktywny moduł</label>
+          <select id="practice-module-select" class="ios-select">
             ${MODULES.map(
               (m) =>
-                `<option value="${m.id}" ${m.id === activeMod.id ? 'selected' : ''}>${esc(m.code)}: ${esc(m.title)}</option>`
+                `<option value="${m.id}" ${m.id === activeMod.id ? 'selected' : ''}>${esc(m.code)} · ${esc(m.title)}</option>`
             ).join('')}
           </select>
         </div>
       </div>
 
-      <div class="stack-sm">
-        ${visible
-          .map(
-            (item) => `
-          <article class="card">
-            <div class="row-between" style="margin-bottom: 7px;">
-              <span class="tag ${item.badgeClass}">${esc(item.badge)}</span>
-              <span class="tag tag-mono">${esc(item.duration)}</span>
-            </div>
-            <h2 style="font-size: 1rem; font-weight: 800; letter-spacing: -0.015em;">${esc(item.title)}</h2>
-            <p style="font-size: 0.84rem; color: var(--ink-secondary); margin: 5px 0 13px; line-height: 1.48;">
-              ${esc(item.desc)}
-            </p>
-            <button class="btn btn-sm ${item.mode === 'home' ? 'btn-home' : 'btn-primary'}" data-launch="${item.id}" type="button">
-              ${esc(item.cta)} ${icon('arrowRight', 15)}
-            </button>
-          </article>
-        `
-          )
-          .join('')}
-      </div>
+      ${
+        filter === 'all' || filter === 'work'
+          ? `
+        <div class="section-header">
+          <span class="section-label">W pracy · cicho i bez dźwięku</span>
+        </div>
+        ${renderGroup(workItems)}
+      `
+          : ''
+      }
+
+      ${
+        filter === 'all' || filter === 'home'
+          ? `
+        <div class="section-header">
+          <span class="section-label">W domu · audio, mówienie i pisanie</span>
+        </div>
+        ${renderGroup(homeItems)}
+      `
+          : ''
+      }
     </div>
   `;
 
-  container.querySelectorAll('.filter-pill[data-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      renderPracticeHub(container, nav, btn.dataset.filter);
-    });
+  container.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => renderPracticeHub(container, nav, btn.dataset.filter));
   });
 
   container.querySelector('#practice-module-select')?.addEventListener('change', (e) => {
     updateState({ activeModuleId: Number(e.target.value) });
-    nav.toast(`Przełączono zakres na Moduł ${e.target.value}`);
     renderPracticeHub(container, nav, filter);
   });
 
-  visible.forEach((item) => {
-    container.querySelector(`[data-launch="${item.id}"]`)?.addEventListener('click', item.action);
+  items.forEach((it) => {
+    container.querySelector(`[data-launch="${it.id}"]`)?.addEventListener('click', it.action);
   });
 }
 
@@ -226,85 +237,87 @@ export function renderPracticeSession(container, nav, type, params = {}) {
 // ============================================================================
 function renderCheatSheetRunner(container, nav, mod) {
   const cs = mod.cheatSheet;
-  const isWork = getState().mode === 'work';
 
   container.innerHTML = `
-    <div class="view-enter session-shell">
+    <div class="view-enter">
       <div class="back-bar">
-        <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wróć</button>
-        <span class="tag tag-work">Cichy · 2 min · ${esc(mod.code)}</span>
+        <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
+        <span class="session-counter">${esc(mod.code)} · Ściągawka</span>
       </div>
 
-      <section class="card">
-        <span class="tag tag-accent" style="margin-bottom: 8px;">Ściągawka bez żargonu</span>
-        <h1 class="page-title" style="font-size: 1.24rem;">${esc(mod.title)}</h1>
-        <p style="font-size: 0.92rem; color: var(--ink-primary); margin-top: 10px; line-height: 1.6;">
-          ${esc(cs.coreIdea)}
-        </p>
-      </section>
+      <h1 class="large-title" style="font-size: 1.48rem; margin-bottom: 10px;">${esc(mod.title)}</h1>
 
-      <section class="card">
-        <h2 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 10px;">Wzór w 30 sekund</h2>
-        <div class="formula-list">
-          ${cs.formulas
-            .map(
-              (f) => `
-            <div class="formula-item">
-              <div class="formula-label">${esc(f.label)}</div>
-              <div class="formula-pattern">${esc(f.pattern)}</div>
-              <div class="formula-example">${esc(f.example)}</div>
-            </div>
-          `
-            )
-            .join('')}
+      <div class="group">
+        <div class="group-pad">
+          <p style="font-size: 0.94rem; color: var(--ink-primary); line-height: 1.54;">
+            ${esc(cs.coreIdea)}
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section class="card">
-        <h2 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 10px;">3 najczęstsze pułapki Polaków</h2>
-        <div class="stack-sm">
-          ${cs.polishTraps
-            .map(
-              (t) => `
-            <div class="trap-card">
-              <div class="trap-wrong">✗ ${esc(t.wrong)}</div>
-              <div class="trap-right">✓ ${esc(t.right)}</div>
+      <div class="section-header">
+        <span class="section-label">Wzór w 30 sekund</span>
+      </div>
+      <div class="group">
+        ${cs.formulas
+          .map(
+            (f) => `
+          <div class="list-row" style="align-items: flex-start;">
+            <div class="row-main">
+              <div class="row-title is-strong" style="font-size: 0.88rem;">${esc(f.label)}</div>
+              <div class="formula-pattern">${esc(f.pattern)}</div>
+              <div style="font-size: 0.86rem; color: var(--ink-secondary); margin-top: 4px;">${esc(f.example)}</div>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+
+      <div class="section-header">
+        <span class="section-label">3 najczęstsze pułapki Polaków</span>
+      </div>
+      <div class="group">
+        ${cs.polishTraps
+          .map(
+            (t) => `
+          <div class="list-row" style="align-items: flex-start;">
+            <div class="row-main">
+              <div class="trap-wrong">${esc(t.wrong)}</div>
+              <div class="trap-right">${esc(t.right)}</div>
               <div class="trap-why">${esc(t.why)}</div>
             </div>
-          `
-            )
-            .join('')}
-        </div>
-      </section>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
 
-      <section class="card">
-        <div class="row-between" style="margin-bottom: 10px;">
-          <h2 style="font-size: 0.92rem; font-weight: 800;">Przykłady z życia</h2>
-          ${isWork ? `<span class="tag tag-work">Dźwięk wyciszony</span>` : `<span class="tag tag-home">Kliknij, by odsłuchać</span>`}
-        </div>
-        <div class="stack-sm">
-          ${cs.quickExamples
-            .map(
-              (ex, idx) => `
-            <div class="phrase-row">
-              <div>
-                <div class="phrase-en">${esc(ex.en)}</div>
-                <div class="phrase-pl">${esc(ex.pl)}</div>
-              </div>
-              <button class="icon-btn" data-speak-ex="${idx}" type="button" aria-label="Odsłuchaj przykład">${icon('volume', 16)}</button>
+      <div class="section-header">
+        <span class="section-label">Przykłady z życia</span>
+      </div>
+      <div class="group">
+        ${cs.quickExamples
+          .map(
+            (ex, idx) => `
+          <div class="list-row">
+            <div class="row-main">
+              <div class="row-title">${esc(ex.en)}</div>
+              <div class="row-sub">${esc(ex.pl)}</div>
             </div>
-          `
-            )
-            .join('')}
-        </div>
-      </section>
+            <button class="header-icon-btn" data-speak-ex="${idx}" type="button" aria-label="Odsłuchaj przykład">${icon('volume', 17)}</button>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
 
-      <div class="stack-sm">
+      <div class="stack-xs" style="margin-top: 18px;">
         <button id="btn-done-cheat-next" class="btn btn-full btn-primary" type="button">
-          Rozumiem — przejdź do fiszek ${icon('arrowRight', 18)}
+          Przejdź do fiszek
         </button>
-        <button id="btn-done-cheat-only" class="btn btn-full btn-secondary" type="button">
-          Oznacz ściągawkę jako przeczytaną i wróć
+        <button id="btn-done-cheat-only" class="btn btn-full btn-plain" type="button">
+          Oznacz jako przeczytane i wróć
         </button>
       </div>
     </div>
@@ -320,20 +333,19 @@ function renderCheatSheetRunner(container, nav, mod) {
   });
 
   container.querySelector('#btn-done-cheat-next')?.addEventListener('click', () => {
-    markModuleStepDone(mod.id, 'cheat', `Przerobiono ściągawkę · ${mod.code}`, 2);
-    nav.toast(`Zaliczono ściągawkę ${mod.code}!`);
+    markModuleStepDone(mod.id, 'cheat', `Ściągawka · ${mod.code}`, 2);
     nav.startSession('srs', { moduleId: mod.id });
   });
 
   container.querySelector('#btn-done-cheat-only')?.addEventListener('click', () => {
-    markModuleStepDone(mod.id, 'cheat', `Przerobiono ściągawkę · ${mod.code}`, 2);
-    nav.toast(`Zaliczono ściągawkę ${mod.code}!`);
+    markModuleStepDone(mod.id, 'cheat', `Ściągawka · ${mod.code}`, 2);
+    nav.toast(`Zaliczono ściągawkę ${mod.code}`);
     nav.goTab('today');
   });
 }
 
 // ============================================================================
-// 2. SRS FLASHCARDS RUNNER (Full-sentence active recall, resumable!)
+// 2. SRS FLASHCARDS RUNNER (Full-sentence active recall, resumable)
 // ============================================================================
 function renderSrsRunner(container, nav, params = {}) {
   const state = getState();
@@ -369,7 +381,7 @@ function renderSrsRunner(container, nav, params = {}) {
       setResumableSession({
         type: 'srs',
         moduleId: moduleScopeId || state.activeModuleId,
-        label: moduleScopeId ? `Fiszki SRS · M${String(moduleScopeId).padStart(2, '0')}` : 'Powtórki dzienne SRS',
+        label: moduleScopeId ? `Fiszki · M${String(moduleScopeId).padStart(2, '0')}` : 'Powtórki SRS',
         progressText: `Karta ${index + 1} z ${deck.length}`,
         data: {
           cardIds: deck.map((c) => c.id),
@@ -386,30 +398,25 @@ function renderSrsRunner(container, nav, params = {}) {
     if (index >= deck.length) {
       setResumableSession(null);
       if (moduleScopeId) {
-        markModuleStepDone(
-          moduleScopeId,
-          'cards',
-          `Przerobiono fiszki zdaniowe · M${String(moduleScopeId).padStart(2, '0')}`,
-          3
-        );
+        markModuleStepDone(moduleScopeId, 'cards', `Fiszki zdaniowe · M${String(moduleScopeId).padStart(2, '0')}`, 3);
       } else {
-        logActivity(3, `Powtórzono ${ratedCount} zdań w SRS`, null, true);
+        logActivity(3, `Powtórki SRS (${ratedCount})`, null, true);
       }
 
       container.innerHTML = `
-        <div class="view-enter card complete-card">
-          <div class="complete-badge">${icon('check', 28)}</div>
-          <h1 class="page-title" style="font-size: 1.3rem;">Świetna robota!</h1>
-          <p style="font-size: 0.9rem; color: var(--ink-secondary); max-width: 340px;">
-            Oceniono <strong>${ratedCount}</strong> pełnych zdań. System sam podpowie, które z nich odświeżyć jutro lub za kilka dni.
+        <div class="view-enter complete-box">
+          <div class="complete-circle">${icon('check', 26)}</div>
+          <h1 style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 700;">Zrobione</h1>
+          <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
+            Oceniono ${ratedCount} zdań. System przypomni trudniejsze z nich we właściwym momencie.
           </p>
-          <div class="stack-sm" style="width: 100%; margin-top: 8px;">
+          <div class="stack-xs" style="width: 100%; margin-top: 8px;">
             ${
               moduleScopeId
-                ? `<button id="btn-srs-next-quiz" class="btn btn-full btn-primary" type="button">Dalej: Szybki Quiz (3 min) ${icon('arrowRight', 17)}</button>`
+                ? `<button id="btn-srs-next-quiz" class="btn btn-full btn-primary" type="button">Dalej: Quiz (${`M${String(moduleScopeId).padStart(2, '0')}`})</button>`
                 : ''
             }
-            <button id="btn-srs-home" class="btn btn-full btn-secondary" type="button">Wróć do Planu na dziś</button>
+            <button id="btn-srs-home" class="btn btn-full btn-plain" type="button">Wróć do Dziś</button>
           </div>
         </div>
       `;
@@ -428,54 +435,45 @@ function renderSrsRunner(container, nav, params = {}) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Zapisz i wyjdź</button>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Zapisz</button>
           <span class="session-counter">${index + 1} / ${deck.length}</span>
         </div>
 
         <div class="progress-track">
-          <div class="progress-fill ${isWork ? 'is-work' : ''}" style="width: ${pct}%"></div>
+          <div class="progress-fill" style="width: ${pct}%"></div>
         </div>
 
-        ${
-          isWork
-            ? `<div class="silent-strip">${icon('volumeOff', 14)} Tryb cichy · auto-zapis po każdej karcie — możesz zamknąć w dowolnej chwili</div>`
-            : ''
-        }
+        ${isWork ? `<div class="quiet-note">${icon('volumeOff', 14)} Tryb cichy · zapis automatyczny po każdej karcie</div>` : ''}
 
         <div class="flashcard">
           <div>
-            <div class="row-between" style="margin-bottom: 14px;">
-              <span class="tag tag-mono">${esc(card.moduleCode || 'SRS')}</span>
-              <span class="tag tag-accent">${esc(card.context)}</span>
+            <div class="row-between" style="margin-bottom: 12px; font-size: 0.78rem; color: var(--ink-tertiary);">
+              <span class="tabular">${esc(card.moduleCode || 'SRS')}</span>
+              <span>${esc(card.context)}</span>
             </div>
-            <div style="font-size: 0.74rem; font-weight: 700; color: var(--ink-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
-              Powiedz w myślach (lub na głos) po angielsku:
-            </div>
-            <div class="flashcard-prompt">${esc(card.pl)}</div>
+            <div class="flashcard-pl">${esc(card.pl)}</div>
           </div>
 
           ${
             revealed
               ? `
-            <div class="flashcard-answer">
+            <div class="flashcard-reveal">
               <div class="row-between" style="align-items: flex-start;">
-                <div class="en-quote">${esc(card.en)}</div>
-                <button id="btn-card-speak" class="icon-btn" type="button" aria-label="Odsłuchaj zdanie" title="Odsłuchaj wymowę">
-                  ${icon('volume', 17)}
+                <div class="en-sentence">${esc(card.en)}</div>
+                <button id="btn-card-speak" class="header-icon-btn" type="button" aria-label="Odsłuchaj zdanie">
+                  ${icon('volume', 18)}
                 </button>
               </div>
               <div>
-                <span class="en-highlight" style="font-size: 0.78rem;">Klucz: ${esc(card.chunk)}</span>
+                <span class="en-chunk">${esc(card.chunk)}</span>
               </div>
-              <p style="font-size: 0.8rem; color: var(--ink-secondary);">${esc(card.tip)}</p>
+              <p style="font-size: 0.82rem; color: var(--ink-tertiary);">${esc(card.tip)}</p>
             </div>
           `
               : `
-            <div style="padding-top: 8px;">
-              <button id="btn-reveal-card" class="btn btn-full btn-primary" type="button">
-                Sprawdź zdanie
-              </button>
-            </div>
+            <button id="btn-reveal-card" class="btn btn-full btn-primary" type="button">
+              Pokaż zdanie
+            </button>
           `
           }
         </div>
@@ -504,28 +502,23 @@ function renderSrsRunner(container, nav, params = {}) {
     `;
 
     container.querySelector('#btn-exit')?.addEventListener('click', () => {
-      nav.toast('Postęp fiszek zapisany — wrócisz dokładnie tu');
+      nav.toast('Postęp zapisany');
       nav.goBack();
     });
 
     container.querySelector('#btn-reveal-card')?.addEventListener('click', () => {
       revealed = true;
       renderCard();
-      if (!isWork) {
-        speakText(card.en);
-      }
+      if (!isWork) speakText(card.en);
     });
 
-    container.querySelector('#btn-card-speak')?.addEventListener('click', () => {
-      speakText(card.en);
-    });
+    container.querySelector('#btn-card-speak')?.addEventListener('click', () => speakText(card.en));
 
     container.querySelectorAll('[data-rate]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const rating = btn.dataset.rate;
         rateCard(card.id, rating);
         ratedCount += 1;
-        // If "again", gently re-queue at the end of current session if not already repeated once
         if (rating === 'again' && !card._requeued) {
           deck.push({ ...card, _requeued: true });
         }
@@ -540,11 +533,11 @@ function renderSrsRunner(container, nav, params = {}) {
 }
 
 // ============================================================================
-// 3. CONTEXTUAL QUIZ RUNNER (Silent, interruptible, instant Polish feedback)
+// 3. CONTEXTUAL QUIZ RUNNER (Native iOS Grouped Options)
 // ============================================================================
 function renderQuizRunner(container, nav, mod, params = {}) {
   const state = getState();
-  let questions = mod.quiz;
+  const questions = mod.quiz;
   let index = 0;
   let score = 0;
   let selected = null;
@@ -569,25 +562,18 @@ function renderQuizRunner(container, nav, mod, params = {}) {
   function renderQ() {
     if (index >= questions.length) {
       setResumableSession(null);
-      markModuleStepDone(mod.id, 'drill', `Ukończono Quiz (${score}/${questions.length}) · ${mod.code}`, 4);
+      markModuleStepDone(mod.id, 'drill', `Quiz (${score}/${questions.length}) · ${mod.code}`, 4);
 
       container.innerHTML = `
-        <div class="view-enter card complete-card">
-          <div class="complete-badge">${icon('award', 28)}</div>
-          <span class="tag tag-success">Wynik: ${score} / ${questions.length}</span>
-          <h1 class="page-title" style="font-size: 1.3rem;">Quiz zaliczony!</h1>
-          <p style="font-size: 0.9rem; color: var(--ink-secondary); max-width: 340px;">
-            ${
-              score === questions.length
-                ? 'Bezbłędnie! Struktura wchodzi już automatycznie.'
-                : 'Dobra robota — każda pomyłka z wyjaśnieniem utrwala poprawny wzór szybciej niż bierne czytanie.'
-            }
+        <div class="view-enter complete-box">
+          <div class="complete-circle">${icon('check', 26)}</div>
+          <h1 style="font-family: var(--font-display); font-size: 1.4rem; font-weight: 700;">Wynik ${score} / ${questions.length}</h1>
+          <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
+            ${score === questions.length ? 'Bezbłędnie — ta konstrukcja wchodzi już naturalnie.' : 'Każda odpowiedź z wyjaśnieniem szybko porządkuje schemat.'}
           </p>
-          <div class="stack-sm" style="width: 100%; margin-top: 8px;">
-            <button id="btn-to-builder" class="btn btn-full btn-primary" type="button">
-              Utrwal w Układance Zdań (2 min · cicho) ${icon('arrowRight', 17)}
-            </button>
-            <button id="btn-quiz-today" class="btn btn-full btn-secondary" type="button">Wróć do Planu na dziś</button>
+          <div class="stack-xs" style="width: 100%; margin-top: 8px;">
+            <button id="btn-to-builder" class="btn btn-full btn-primary" type="button">Dalej: Układanka zdań</button>
+            <button id="btn-quiz-today" class="btn btn-full btn-plain" type="button">Wróć do Dziś</button>
           </div>
         </div>
       `;
@@ -606,53 +592,48 @@ function renderQuizRunner(container, nav, mod, params = {}) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Zapisz i wyjdź</button>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Zapisz</button>
           <span class="session-counter">${esc(mod.code)} · ${index + 1}/${questions.length}</span>
         </div>
 
         <div class="progress-track">
-          <div class="progress-fill is-work" style="width: ${pct}%"></div>
+          <div class="progress-fill" style="width: ${pct}%"></div>
         </div>
 
-        <section class="card">
-          <span class="tag tag-work" style="margin-bottom: 10px;">Cichy quiz w kontekście</span>
-          <p class="en-quote" style="font-size: 1.1rem;">${esc(q.prompt)}</p>
-
-          <div class="stack-sm" style="margin-top: 16px;">
-            ${q.options
-              .map((opt, i) => {
-                let cls = '';
-                if (selected !== null) {
-                  if (i === q.answer) cls = 'is-correct';
-                  else if (i === selected) cls = 'is-wrong';
-                }
-                return `
-                  <button class="quiz-option ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}>
-                    <span>${esc(opt)}</span>
-                    ${
-                      selected !== null && i === q.answer
-                        ? icon('check', 18)
-                        : ''
-                    }
-                  </button>
-                `;
-              })
-              .join('')}
+        <div class="group">
+          <div class="group-pad">
+            <p class="en-sentence" style="font-size: 1.14rem;">${esc(q.prompt)}</p>
           </div>
+          <div class="divider-line"></div>
+          ${q.options
+            .map((opt, i) => {
+              let cls = '';
+              if (selected !== null) {
+                if (i === q.answer) cls = 'is-correct';
+                else if (i === selected) cls = 'is-wrong';
+              }
+              return `
+                <button class="quiz-opt ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}>
+                  <span>${esc(opt)}</span>
+                  ${selected !== null && i === q.answer ? icon('check', 18) : ''}
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
 
-          ${
-            selected !== null
-              ? `
-            <div class="feedback-box ${selected === q.answer ? 'ok' : 'bad'}" style="margin-top: 14px;">
-              <strong>${selected === q.answer ? 'Dobrze!' : 'Zwróć uwagę:'}</strong> ${esc(q.explanation)}
-            </div>
-            <button id="btn-next-q" class="btn btn-full btn-primary" style="margin-top: 12px;" type="button">
-              ${index + 1 < questions.length ? 'Następne pytanie' : 'Zobacz wynik'} ${icon('arrowRight', 17)}
-            </button>
-          `
-              : ''
-          }
-        </section>
+        ${
+          selected !== null
+            ? `
+          <div class="feedback-strip ${selected === q.answer ? 'ok' : 'bad'}">
+            <strong>${selected === q.answer ? 'Dobrze.' : 'Wskazówka:'}</strong> ${esc(q.explanation)}
+          </div>
+          <button id="btn-next-q" class="btn btn-full btn-primary" type="button">
+            ${index + 1 < questions.length ? 'Dalej' : 'Zobacz wynik'}
+          </button>
+        `
+            : ''
+        }
       </div>
     `;
 
@@ -680,15 +661,13 @@ function renderQuizRunner(container, nav, mod, params = {}) {
 }
 
 // ============================================================================
-// 4. INTERLEAVED GRAMMAR SPRINT (6 mixed questions from modules <= active)
+// 4. INTERLEAVED GRAMMAR SPRINT
 // ============================================================================
 function renderSprintRunner(container, nav, activeMod) {
   const pool = [];
   for (const m of MODULES) {
     if (m.id <= Math.max(activeMod.id, 3)) {
-      for (const q of m.quiz) {
-        pool.push({ ...q, modCode: m.code });
-      }
+      for (const q of m.quiz) pool.push({ ...q, modCode: m.code });
     }
   }
   const questions = shuffle(pool).slice(0, 6);
@@ -698,18 +677,17 @@ function renderSprintRunner(container, nav, activeMod) {
 
   function renderQ() {
     if (index >= questions.length) {
-      logActivity(3, `Sprint gramatyczny: ${score}/${questions.length}`, activeMod.id, true);
+      logActivity(3, `Sprint gramatyczny (${score}/${questions.length})`, activeMod.id, true);
       container.innerHTML = `
-        <div class="view-enter card complete-card">
-          <div class="complete-badge">${icon('award', 28)}</div>
-          <span class="tag tag-accent">Sprint zakończony · ${score}/${questions.length}</span>
-          <h1 class="page-title" style="font-size: 1.28rem;">Mieszanka utrwalona!</h1>
-          <p style="font-size: 0.88rem; color: var(--ink-secondary); max-width: 340px;">
-            Mieszanie tematów (interleaving) zmusza mózg do rozpoznawania struktury dokładnie tak, jak w prawdziwej rozmowie.
+        <div class="view-enter complete-box">
+          <div class="complete-circle">${icon('check', 26)}</div>
+          <h1 style="font-family: var(--font-display); font-size: 1.4rem; font-weight: 700;">Sprint · ${score}/${questions.length}</h1>
+          <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
+            Mieszanie zagadnień trenuje szybkie rozpoznawanie czasu tak jak w realnej rozmowie.
           </p>
-          <div class="stack-sm" style="width: 100%; margin-top: 8px;">
-            <button id="btn-sprint-again" class="btn btn-full btn-primary" type="button">Nowa mieszanka 6 pytań</button>
-            <button id="btn-sprint-done" class="btn btn-full btn-secondary" type="button">Wróć</button>
+          <div class="stack-xs" style="width: 100%; margin-top: 8px;">
+            <button id="btn-sprint-again" class="btn btn-full btn-primary" type="button">Nowa seria 6 pytań</button>
+            <button id="btn-sprint-done" class="btn btn-full btn-plain" type="button">Wróć</button>
           </div>
         </div>
       `;
@@ -722,44 +700,43 @@ function renderSprintRunner(container, nav, activeMod) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wyjdź</button>
-          <span class="session-counter">Sprint · ${index + 1}/${questions.length}</span>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
+          <span class="session-counter">${esc(q.modCode)} · ${index + 1}/${questions.length}</span>
         </div>
 
         <div class="progress-track">
           <div class="progress-fill" style="width: ${Math.round((index / questions.length) * 100)}%"></div>
         </div>
 
-        <section class="card">
-          <span class="tag tag-mono" style="margin-bottom: 10px;">${esc(q.modCode)} · Mieszanka</span>
-          <p class="en-quote" style="font-size: 1.08rem;">${esc(q.prompt)}</p>
-
-          <div class="stack-sm" style="margin-top: 16px;">
-            ${q.options
-              .map((opt, i) => {
-                let cls = '';
-                if (selected !== null) {
-                  if (i === q.answer) cls = 'is-correct';
-                  else if (i === selected) cls = 'is-wrong';
-                }
-                return `<button class="quiz-option ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}><span>${esc(opt)}</span></button>`;
-              })
-              .join('')}
+        <div class="group">
+          <div class="group-pad">
+            <p class="en-sentence" style="font-size: 1.12rem;">${esc(q.prompt)}</p>
           </div>
+          <div class="divider-line"></div>
+          ${q.options
+            .map((opt, i) => {
+              let cls = '';
+              if (selected !== null) {
+                if (i === q.answer) cls = 'is-correct';
+                else if (i === selected) cls = 'is-wrong';
+              }
+              return `<button class="quiz-opt ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}><span>${esc(opt)}</span></button>`;
+            })
+            .join('')}
+        </div>
 
-          ${
-            selected !== null
-              ? `
-            <div class="feedback-box ${selected === q.answer ? 'ok' : 'bad'}" style="margin-top: 14px;">
-              <strong>${selected === q.answer ? 'Świetnie!' : 'Wyjaśnienie:'}</strong> ${esc(q.explanation)}
-            </div>
-            <button id="btn-next" class="btn btn-full btn-primary" style="margin-top: 12px;" type="button">
-              ${index + 1 < questions.length ? 'Dalej' : 'Podsumowanie'} ${icon('arrowRight', 17)}
-            </button>
-          `
-              : ''
-          }
-        </section>
+        ${
+          selected !== null
+            ? `
+          <div class="feedback-strip ${selected === q.answer ? 'ok' : 'bad'}">
+            <strong>${selected === q.answer ? 'Dobrze.' : 'Wyjaśnienie:'}</strong> ${esc(q.explanation)}
+          </div>
+          <button id="btn-next" class="btn btn-full btn-primary" type="button">
+            ${index + 1 < questions.length ? 'Dalej' : 'Podsumowanie'}
+          </button>
+        `
+            : ''
+        }
       </div>
     `;
 
@@ -782,29 +759,27 @@ function renderSprintRunner(container, nav, activeMod) {
 }
 
 // ============================================================================
-// 5. THUMB-TAP SENTENCE BUILDER (Silent, zero keyboard typing!)
+// 5. THUMB-TAP SENTENCE BUILDER
 // ============================================================================
 function renderBuilderRunner(container, nav, mod) {
   const puzzles = mod.builders;
   let index = 0;
   let bank = [];
   let chosen = [];
-  let status = null; // null | 'ok' | 'wrong'
+  let status = null;
   let showHint = false;
 
   function loadPuzzle() {
     if (index >= puzzles.length) {
-      markModuleStepDone(mod.id, 'drill', `Ukończono Układankę Zdań · ${mod.code}`, 3);
+      markModuleStepDone(mod.id, 'drill', `Układanka zdań · ${mod.code}`, 3);
       container.innerHTML = `
-        <div class="view-enter card complete-card">
-          <div class="complete-badge">${icon('check', 28)}</div>
-          <h1 class="page-title" style="font-size: 1.28rem;">Szyk zdania opanowany!</h1>
-          <p style="font-size: 0.88rem; color: var(--ink-secondary); max-width: 340px;">
-            Ułożyłeś wszystkie ${puzzles.length} zdania z modułu ${esc(mod.code)}. Krok „Quiz + Układanka” jest zaliczony.
+        <div class="view-enter complete-box">
+          <div class="complete-circle">${icon('check', 26)}</div>
+          <h1 style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 700;">Szyk opanowany</h1>
+          <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
+            Ułożyłeś wszystkie ${puzzles.length} zdania z modułu ${esc(mod.code)}.
           </p>
-          <div class="stack-sm" style="width: 100%; margin-top: 8px;">
-            <button id="btn-b-home" class="btn btn-full btn-primary" type="button">Wróć do Planu na dziś</button>
-          </div>
+          <button id="btn-b-home" class="btn btn-full btn-primary" style="margin-top: 8px;" type="button">Wróć do Dziś</button>
         </div>
       `;
       container.querySelector('#btn-b-home')?.addEventListener('click', () => nav.goTab('today'));
@@ -826,18 +801,17 @@ function renderBuilderRunner(container, nav, mod) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wyjdź</button>
-          <span class="session-counter">Układanka · ${index + 1}/${puzzles.length}</span>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
+          <span class="session-counter">${esc(mod.code)} · ${index + 1}/${puzzles.length}</span>
         </div>
 
         <div class="progress-track">
-          <div class="progress-fill is-work" style="width: ${Math.round((index / puzzles.length) * 100)}%"></div>
+          <div class="progress-fill" style="width: ${Math.round((index / puzzles.length) * 100)}%"></div>
         </div>
 
-        <section class="card stack-md">
-          <div>
-            <span class="tag tag-work" style="margin-bottom: 8px;">Ułóż zdanie kciukiem (cicho)</span>
-            <div style="font-size: 1.08rem; font-weight: 700; line-height: 1.38;">${esc(p.pl)}</div>
+        <div class="group group-pad stack-md">
+          <div style="font-family: var(--font-display); font-size: 1.12rem; font-weight: 600; line-height: 1.34;">
+            ${esc(p.pl)}
           </div>
 
           <div class="builder-zone ${status === 'ok' ? 'is-correct' : status === 'wrong' ? 'is-wrong' : ''}">
@@ -849,7 +823,7 @@ function renderBuilderRunner(container, nav, mod) {
                         `<button class="word-tile in-answer" data-remove="${pos}" type="button">${esc(item.word)}</button>`
                     )
                     .join('')
-                : `<span style="font-size: 0.84rem; color: var(--ink-tertiary); align-self: center;">Klikaj poniższe słowa po kolei...</span>`
+                : `<span style="font-size: 0.84rem; color: var(--ink-tertiary); align-self: center;">Wybierz słowa w kolejności...</span>`
             }
           </div>
 
@@ -867,39 +841,37 @@ function renderBuilderRunner(container, nav, mod) {
 
           ${
             showHint
-              ? `<p style="font-size: 0.8rem; color: var(--accent-ink); background: var(--accent-soft); padding: 9px 12px; border-radius: 10px;">Podpowiedź: ${esc(p.hint)}</p>`
+              ? `<p style="font-size: 0.82rem; color: var(--tint);">${esc(p.hint)}</p>`
               : ''
           }
 
           ${
             status === 'ok'
               ? `
-            <div class="feedback-box ok"><strong>Idealnie!</strong> ${esc(p.en)}</div>
+            <div class="feedback-strip ok"><strong>Poprawnie.</strong> ${esc(p.en)}</div>
             <button id="btn-next-p" class="btn btn-full btn-primary" type="button">
-              ${index + 1 < puzzles.length ? 'Następne zdanie' : 'Zakończ'} ${icon('arrowRight', 17)}
+              ${index + 1 < puzzles.length ? 'Następne' : 'Zakończ'}
             </button>
           `
               : status === 'wrong'
               ? `
-            <div class="feedback-box bad">
-              <strong>Prawie! Poprawny szyk to:</strong><br/>${esc(p.en)}
-            </div>
+            <div class="feedback-strip bad"><strong>Poprawna kolejność:</strong><br/>${esc(p.en)}</div>
             <div class="row-gap">
-              <button id="btn-retry-p" class="btn btn-secondary" style="flex: 1;" type="button">Spróbuj jeszcze raz</button>
+              <button id="btn-retry-p" class="btn btn-secondary" style="flex: 1;" type="button">Jeszcze raz</button>
               <button id="btn-next-p" class="btn btn-primary" style="flex: 1;" type="button">Dalej</button>
             </div>
           `
               : `
             <div class="row-between">
-              <button id="btn-hint-p" class="btn btn-sm btn-ghost" type="button">Podpowiedź</button>
-              <button id="btn-clear-p" class="btn btn-sm btn-ghost" type="button" ${chosen.length ? '' : 'disabled'}>Wyczyść</button>
+              <button id="btn-hint-p" class="btn-plain" type="button">Podpowiedź</button>
+              <button id="btn-clear-p" class="btn-plain" style="color: var(--ink-tertiary);" type="button" ${chosen.length ? '' : 'disabled'}>Wyczyść</button>
             </div>
             <button id="btn-check-p" class="btn btn-full btn-primary" type="button" ${chosen.length < p.tokens.length ? 'disabled' : ''}>
-              Sprawdź szyk
+              Sprawdź
             </button>
           `
           }
-        </section>
+        </div>
       </div>
     `;
 
@@ -956,12 +928,12 @@ function renderBuilderRunner(container, nav, mod) {
 }
 
 // ============================================================================
-// 6. SHADOWING AUDIO LAB (Home Mode — Listen + Repeat Aloud)
+// 6. SHADOWING AUDIO LAB (Home Mode)
 // ============================================================================
 function renderShadowingRunner(container, nav, mod) {
   const sentences = mod.cards;
   let index = 0;
-  let phase = 'idle'; // 'idle' | 'playing' | 'repeat'
+  let phase = 'idle';
 
   function draw() {
     const state = getState();
@@ -970,62 +942,53 @@ function renderShadowingRunner(container, nav, mod) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wyjdź</button>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
           <span class="session-counter">Shadowing · ${index + 1}/${sentences.length}</span>
         </div>
 
         <div class="progress-track">
-          <div class="progress-fill is-home" style="width: ${Math.round(((index + 1) / sentences.length) * 100)}%"></div>
+          <div class="progress-fill" style="width: ${Math.round(((index + 1) / sentences.length) * 100)}%"></div>
         </div>
 
-        <section class="card stack-md">
-          <div class="row-between">
-            <span class="tag tag-home">${icon('headphones', 13)} W domu · Powtarzaj na głos</span>
-            <span class="tag tag-mono">${esc(state.voiceAccent)} · ${state.voiceRate}x</span>
-          </div>
-
+        <div class="group group-pad stack-md">
+          <p style="font-size: 0.88rem; color: var(--ink-tertiary);">${esc(s.pl)}</p>
+          <p class="en-sentence" style="font-size: 1.32rem;">${esc(s.en)}</p>
           <div>
-            <p style="font-size: 0.86rem; color: var(--ink-secondary); margin-bottom: 8px;">${esc(s.pl)}</p>
-            <p class="en-quote" style="font-size: 1.3rem;">${esc(s.en)}</p>
-            <div style="margin-top: 10px;">
-              <span class="en-highlight" style="font-size: 0.8rem;">Frazowanie: ${esc(s.chunk)}</span>
-            </div>
+            <span class="en-chunk">${esc(s.chunk)}</span>
           </div>
 
           ${
             phase === 'playing'
-              ? `<div class="shadow-pulse"><span>${icon('volume', 16)} Słuchaj rytmu i intonacji...</span></div>`
+              ? `<div class="feedback-strip" style="background: var(--tint-soft); color: var(--tint);">Słuchaj rytmu i wymowy...</div>`
               : phase === 'repeat'
-              ? `<div class="shadow-pulse" style="background: var(--success-soft); color: var(--success);"><span>${icon('mic', 16)} Twoja kolej! Powtórz to zdanie głośno 2 razy.</span></div>`
+              ? `<div class="feedback-strip ok">Twoja kolej — powtórz to zdanie głośno dwa razy.</div>`
               : ''
           }
 
-          <div class="audio-controls">
-            <button id="btn-shadow-play" class="btn btn-home" style="flex: 1;" type="button">
-              ${icon('play', 17)} Odsłuchaj i powtórz
+          <div class="row-gap">
+            <button id="btn-shadow-play" class="btn btn-primary" style="flex: 1;" type="button">
+              ${icon('play', 16)} Odsłuchaj
             </button>
-            <button id="btn-shadow-slow" class="btn btn-secondary" type="button" title="Wolniej 0.75x">
-              0.75x
-            </button>
+            <button id="btn-shadow-slow" class="btn btn-tinted" type="button">0.75x</button>
           </div>
+        </div>
 
-          <div class="row-between" style="padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-            <div class="row-gap">
-              <button class="btn btn-sm ${state.voiceAccent === 'en-GB' ? 'btn-primary' : 'btn-secondary'}" data-accent="en-GB" type="button">UK</button>
-              <button class="btn btn-sm ${state.voiceAccent === 'en-US' ? 'btn-primary' : 'btn-secondary'}" data-accent="en-US" type="button">US</button>
-            </div>
-            <div class="row-gap">
-              <button id="btn-prev-s" class="btn btn-sm btn-secondary" type="button" ${index === 0 ? 'disabled' : ''}>Poprzednie</button>
-              <button id="btn-next-s" class="btn btn-sm btn-primary" type="button">
-                ${index + 1 < sentences.length ? 'Następne' : 'Zakończ sesję'}
-              </button>
+        <div class="group">
+          <div class="list-row">
+            <span class="row-title">Akcent lektora</span>
+            <div class="segmented" style="width: 132px;">
+              <button class="seg-btn ${state.voiceAccent === 'en-GB' ? 'active' : ''}" data-accent="en-GB" type="button">UK</button>
+              <button class="seg-btn ${state.voiceAccent === 'en-US' ? 'active' : ''}" data-accent="en-US" type="button">US</button>
             </div>
           </div>
-        </section>
+        </div>
 
-        <p style="font-size: 0.78rem; color: var(--ink-tertiary); text-align: center;">
-          Wskazówka: Nie tłumacz w głowie — kopiuj melodię głosu jak piosenkę. Po 5 minutach mówienie przychodzi lekko.
-        </p>
+        <div class="row-between">
+          <button id="btn-prev-s" class="btn btn-secondary btn-sm" type="button" ${index === 0 ? 'disabled' : ''}>Poprzednie</button>
+          <button id="btn-next-s" class="btn btn-primary btn-sm" type="button">
+            ${index + 1 < sentences.length ? 'Następne' : 'Dalej: Mówienie 60s'}
+          </button>
+        </div>
       </div>
     `;
 
@@ -1046,7 +1009,7 @@ function renderShadowingRunner(container, nav, mod) {
         onError: () => {
           phase = 'idle';
           draw();
-          nav.toast('Sprawdź, czy telefon nie ma wyciszonego dźwięku');
+          nav.toast('Sprawdź przełącznik dźwięku na telefonie');
         }
       });
       if (!ok) {
@@ -1055,13 +1018,8 @@ function renderShadowingRunner(container, nav, mod) {
       }
     };
 
-    container.querySelector('#btn-shadow-play')?.addEventListener('click', () => {
-      playWithRate(getState().voiceRate || 0.9);
-    });
-
-    container.querySelector('#btn-shadow-slow')?.addEventListener('click', () => {
-      playWithRate(0.75);
-    });
+    container.querySelector('#btn-shadow-play')?.addEventListener('click', () => playWithRate(getState().voiceRate || 0.9));
+    container.querySelector('#btn-shadow-slow')?.addEventListener('click', () => playWithRate(0.75));
 
     container.querySelectorAll('[data-accent]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1084,8 +1042,7 @@ function renderShadowingRunner(container, nav, mod) {
         phase = 'idle';
         draw();
       } else {
-        logActivity(6, `Sesja Shadowing (${sentences.length} zdań) · ${mod.code}`, mod.id, true);
-        nav.toast('Zaliczono sesję Shadowing! Przejdź do mówienia 60s.');
+        logActivity(6, `Shadowing (${sentences.length} zdań) · ${mod.code}`, mod.id, true);
         nav.startSession('speaking', { moduleId: mod.id });
       }
     });
@@ -1095,7 +1052,7 @@ function renderShadowingRunner(container, nav, mod) {
 }
 
 // ============================================================================
-// 7. SPEAKING TRAINER (60s Timer + Starters + Model Audio Playback)
+// 7. SPEAKING TRAINER (60s iOS Clock Style Timer + Starters + Model Audio)
 // ============================================================================
 function renderSpeakingRunner(container, nav, mod) {
   const sp = mod.speaking;
@@ -1117,94 +1074,90 @@ function renderSpeakingRunner(container, nav, mod) {
 
   function draw() {
     container.innerHTML = `
-      <div class="view-enter session-shell">
+      <div class="view-enter">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wyjdź</button>
-          <span class="tag tag-home">W domu · Mówienie · ${esc(mod.code)}</span>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
+          <span class="session-counter">${esc(mod.code)} · Mówienie</span>
         </div>
 
-        <section class="card stack-md">
-          <div>
-            <span class="tag tag-accent" style="margin-bottom: 8px;">Przełamanie blokady (${sp.targetSeconds}s)</span>
-            <h1 class="page-title" style="font-size: 1.15rem;">Mów głośno bez zatrzymywania się</h1>
-            <p style="font-size: 0.88rem; color: var(--ink-secondary); margin-top: 8px; line-height: 1.55;">
-              ${esc(sp.scenario)}
-            </p>
-          </div>
+        <div class="group group-pad stack-md">
+          <p style="font-size: 0.92rem; color: var(--ink-primary); line-height: 1.5;">
+            ${esc(sp.scenario)}
+          </p>
 
-          <div style="padding: 14px; border-radius: var(--radius-md); background: var(--home-soft); text-align: center;">
-            <div id="speaking-timer" class="timer-display">${formatSec(secondsLeft)}</div>
-            <div class="row-gap" style="justify-content: center; margin-top: 10px;">
-              <button id="btn-timer-toggle" class="btn btn-sm btn-home" type="button">
-                ${running ? `${icon('pause', 15)} Pauza` : `${icon('play', 15)} Start timera`}
+          <div style="padding: 12px 0 4px;">
+            <div id="speaking-timer" class="timer-readout">${formatSec(secondsLeft)}</div>
+            <div class="row-gap" style="justify-content: center; margin-top: 12px;">
+              <button id="btn-timer-toggle" class="btn btn-sm btn-primary" type="button">
+                ${running ? 'Pauza' : 'Start'}
               </button>
-              <button id="btn-timer-reset" class="btn btn-sm btn-secondary" type="button">
-                ${icon('rotate', 15)} Reset
-              </button>
-              <button id="btn-open-shadow" class="btn btn-sm btn-secondary" type="button">
-                ${icon('volume', 15)} Rozgrzewka Shadowing
-              </button>
+              <button id="btn-timer-reset" class="btn btn-sm btn-secondary" type="button">Reset</button>
+              <button id="btn-open-shadow" class="btn btn-sm btn-tinted" type="button">Shadowing</button>
             </div>
           </div>
+        </div>
 
-          <div>
-            <h2 style="font-size: 0.84rem; font-weight: 800; color: var(--ink-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">
-              Gotowe klocki na start (patrz podczas mówienia)
-            </h2>
-            <div class="stack-sm">
-              ${sp.starters
-                .map(
-                  (st) => `
-                <div class="starter-chip">
-                  <span class="starter-en">${esc(st.en)}</span>
-                  <span class="starter-pl">${esc(st.pl)}</span>
-                </div>
-              `
-                )
-                .join('')}
+        <div class="section-header">
+          <span class="section-label">Klocki na start</span>
+        </div>
+        <div class="group">
+          ${sp.starters
+            .map(
+              (st) => `
+            <div class="list-row">
+              <div class="row-main">
+                <div class="row-title is-strong">${esc(st.en)}</div>
+                <div class="row-sub">${esc(st.pl)}</div>
+              </div>
             </div>
-          </div>
-        </section>
+          `
+            )
+            .join('')}
+        </div>
 
-        <!-- Self-check & Model Answer -->
-        <section class="card stack-sm">
-          <h2 style="font-size: 0.92rem; font-weight: 800;">Szybka samoocena po wypowiedzi</h2>
+        <div class="section-header">
+          <span class="section-label">Samoocena po wypowiedzi</span>
+        </div>
+        <div class="group">
           ${sp.checklist
             .map(
               (item, i) => `
-            <label class="check-item">
+            <label class="check-row">
               <input type="checkbox" data-sp-check="${i}" ${checked.has(i) ? 'checked' : ''} />
               <span>${esc(item)}</span>
             </label>
           `
             )
             .join('')}
+        </div>
 
-          <div style="margin-top: 6px;">
-            <button id="btn-toggle-model" class="btn btn-sm btn-secondary" type="button">
-              ${showModel ? 'Ukryj wzór B1' : 'Pokaż i odsłuchaj wzorową odpowiedź B1'}
-            </button>
-          </div>
+        <div class="section-header">
+          <span class="section-label">Przykładowa odpowiedź B1</span>
+          <button id="btn-toggle-model" class="section-action" type="button">
+            ${showModel ? 'Ukryj' : 'Pokaż'}
+          </button>
+        </div>
 
-          ${
-            showModel
-              ? `
-            <div style="margin-top: 8px; padding: 14px; border-radius: var(--radius-md); background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
-              <p class="en-quote" style="font-size: 0.98rem; line-height: 1.58;">${esc(sp.modelAnswer)}</p>
-              <div class="row-gap" style="margin-top: 12px;">
-                <button id="btn-speak-model" class="btn btn-sm btn-home" type="button">${icon('volume', 15)} Odsłuchaj (0.9x)</button>
-                <button id="btn-speak-model-slow" class="btn btn-sm btn-secondary" type="button">Wolniej (0.75x)</button>
-                <button id="btn-speak-stop" class="btn btn-sm btn-ghost" type="button">Stop</button>
-              </div>
+        ${
+          showModel
+            ? `
+          <div class="group group-pad stack-sm">
+            <p style="font-size: 0.94rem; line-height: 1.56; color: var(--ink-primary);">${esc(sp.modelAnswer)}</p>
+            <div class="row-gap">
+              <button id="btn-speak-model" class="btn btn-sm btn-tinted" type="button">${icon('volume', 15)} Odsłuchaj</button>
+              <button id="btn-speak-model-slow" class="btn btn-sm btn-secondary" type="button">0.75x</button>
+              <button id="btn-speak-stop" class="btn-plain" style="color: var(--ink-tertiary);" type="button">Stop</button>
             </div>
-          `
-              : ''
-          }
-        </section>
+          </div>
+        `
+            : ''
+        }
 
-        <button id="btn-finish-speaking" class="btn btn-full btn-primary" type="button">
-          ${icon('check', 18)} Zalicz sesję mówienia (${esc(mod.code)})
-        </button>
+        <div style="margin-top: 18px;">
+          <button id="btn-finish-speaking" class="btn btn-full btn-primary" type="button">
+            Zalicz sesję mówienia
+          </button>
+        </div>
       </div>
     `;
 
@@ -1230,7 +1183,7 @@ function renderSpeakingRunner(container, nav, mod) {
             clearInterval(activeTimerId);
             activeTimerId = null;
             running = false;
-            nav.toast('Czas minął! Świetnie, że mówiłeś do końca!');
+            nav.toast('Czas minął — dobra robota');
             draw();
           }
         }, 1000);
@@ -1269,8 +1222,8 @@ function renderSpeakingRunner(container, nav, mod) {
 
     container.querySelector('#btn-finish-speaking')?.addEventListener('click', () => {
       cleanupPractice();
-      markModuleStepDone(mod.id, 'speaking', `Sesja mówienia i shadowingu · ${mod.code}`, 8);
-      nav.toast(`Zaliczono mówienie ${mod.code}!`);
+      markModuleStepDone(mod.id, 'speaking', `Mówienie 60s · ${mod.code}`, 8);
+      nav.toast(`Zaliczono mówienie ${mod.code}`);
       nav.goTab('today');
     });
   }
@@ -1279,7 +1232,7 @@ function renderSpeakingRunner(container, nav, mod) {
 }
 
 // ============================================================================
-// 8. B1 WRITING / EMAIL / EXAM TASK LAB (Auto-saved draft + live word count)
+// 8. B1 WRITING / EMAIL LAB
 // ============================================================================
 function renderB1TaskRunner(container, nav, mod) {
   const task = mod.b1Task;
@@ -1287,15 +1240,14 @@ function renderB1TaskRunner(container, nav, mod) {
   let showModel = false;
   const checked = new Set();
 
-  function getWordBadge(words) {
+  function getWordStatus(words) {
     if (!task.wordTarget) return `${words} słów`;
     const { min, max } = task.wordTarget;
-    if (words >= min && words <= max) return `${words} słów · Idealny zakres B1!`;
-    if (words < min) return `${words} słów (cel: ${min}–${max})`;
-    return `${words} słów (trochę długie, cel: ${min}–${max})`;
+    if (words >= min && words <= max) return `${words} słów · w celu`;
+    return `${words} / ${min}–${max} słów`;
   }
 
-  function isInRange(words) {
+  function inRange(words) {
     return task.wordTarget && words >= task.wordTarget.min && words <= task.wordTarget.max;
   }
 
@@ -1303,72 +1255,75 @@ function renderB1TaskRunner(container, nav, mod) {
     const words = countWords(draft);
 
     container.innerHTML = `
-      <div class="view-enter session-shell">
+      <div class="view-enter">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wyjdź</button>
-          <span class="tag tag-home">${esc(mod.code)} · Zadanie B1</span>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
+          <span class="session-counter">${esc(mod.code)} · Zadanie B1</span>
         </div>
 
-        <section class="card stack-sm">
-          <span class="tag tag-accent" style="align-self: flex-start;">${esc(task.badge)}</span>
-          <h1 class="page-title" style="font-size: 1.18rem;">${esc(task.title)}</h1>
-          <p style="font-size: 0.88rem; color: var(--ink-secondary); white-space: pre-line; line-height: 1.55;">
+        <h1 class="large-title" style="font-size: 1.38rem; margin-bottom: 10px;">${esc(task.title)}</h1>
+
+        <div class="group group-pad">
+          <div style="font-size: 0.76rem; font-weight: 600; color: var(--tint); margin-bottom: 6px;">${esc(task.badge)}</div>
+          <p style="font-size: 0.88rem; color: var(--ink-secondary); white-space: pre-line; line-height: 1.5;">
             ${esc(task.instructions)}
           </p>
-        </section>
+        </div>
 
-        <section class="card stack-sm">
-          <div class="row-between">
-            <label for="b1-writing-input" style="font-size: 0.84rem; font-weight: 800;">Twoja odpowiedź (auto-zapis)</label>
-            <span id="word-count-badge" class="tag tag-mono ${isInRange(words) ? 'tag-success' : ''}">
-              ${esc(getWordBadge(words))}
-            </span>
-          </div>
+        <div class="section-header">
+          <label for="b1-writing-input" class="section-label">Twoja odpowiedź</label>
+          <span id="word-count-badge" class="tabular" style="font-size: 0.78rem; font-weight: 500; color: ${inRange(words) ? 'var(--green-ink)' : 'var(--ink-tertiary)'};">
+            ${esc(getWordStatus(words))}
+          </span>
+        </div>
 
-          <textarea
-            id="b1-writing-input"
-            class="writing-area"
-            placeholder="Napisz odpowiedź po angielsku... Tekst zapisuje się automatycznie po każdej literze."
-          >${esc(draft)}</textarea>
+        <textarea
+          id="b1-writing-input"
+          class="writing-area"
+          placeholder="Napisz odpowiedź po angielsku..."
+        >${esc(draft)}</textarea>
 
-          <h2 style="font-size: 0.84rem; font-weight: 800; margin-top: 6px;">Check-lista egzaminacyjna B1</h2>
+        <div class="section-header">
+          <span class="section-label">Check-lista B1</span>
+        </div>
+        <div class="group">
           ${task.checklist
             .map(
               (item, i) => `
-            <label class="check-item">
+            <label class="check-row">
               <input type="checkbox" data-t-check="${i}" ${checked.has(i) ? 'checked' : ''} />
               <span>${esc(item)}</span>
             </label>
           `
             )
             .join('')}
+        </div>
 
-          <div class="row-gap" style="margin-top: 6px; flex-wrap: wrap;">
-            <button id="btn-toggle-sample" class="btn btn-sm btn-secondary" type="button">
-              ${showModel ? 'Ukryj wzorzec B1' : 'Porównaj ze wzorcem B1'}
-            </button>
-          </div>
+        <div class="section-header">
+          <span class="section-label">Wzorzec B1</span>
+          <button id="btn-toggle-sample" class="section-action" type="button">${showModel ? 'Ukryj' : 'Porównaj'}</button>
+        </div>
 
-          ${
-            showModel
-              ? `
-            <div style="margin-top: 6px; padding: 14px; border-radius: var(--radius-md); background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
-              <div class="row-between" style="margin-bottom: 8px;">
-                <span class="tag tag-success">Wzorcowa odpowiedź B1</span>
-                <button id="btn-listen-sample" class="btn btn-sm btn-home" type="button">${icon('volume', 14)} Odsłuchaj</button>
-              </div>
-              <p style="font-family: var(--font-serif); font-size: 0.96rem; white-space: pre-line; line-height: 1.6; color: var(--ink-primary);">
-                ${esc(task.modelAnswer)}
-              </p>
+        ${
+          showModel
+            ? `
+          <div class="group group-pad stack-sm">
+            <p style="font-size: 0.92rem; white-space: pre-line; line-height: 1.56; color: var(--ink-primary);">
+              ${esc(task.modelAnswer)}
+            </p>
+            <div>
+              <button id="btn-listen-sample" class="btn btn-sm btn-tinted" type="button">${icon('volume', 15)} Odsłuchaj wzór</button>
             </div>
-          `
-              : ''
-          }
-        </section>
+          </div>
+        `
+            : ''
+        }
 
-        <button id="btn-complete-b1task" class="btn btn-full btn-primary" type="button">
-          ${icon('check', 18)} Zalicz zadanie B1 (${esc(mod.code)})
-        </button>
+        <div style="margin-top: 18px;">
+          <button id="btn-complete-b1task" class="btn btn-full btn-primary" type="button">
+            Zalicz zadanie B1
+          </button>
+        </div>
       </div>
     `;
 
@@ -1384,8 +1339,8 @@ function renderB1TaskRunner(container, nav, mod) {
       saveWritingDraft(mod.id, draft);
       const w = countWords(draft);
       if (badge) {
-        badge.textContent = getWordBadge(w);
-        badge.classList.toggle('tag-success', isInRange(w));
+        badge.textContent = getWordStatus(w);
+        badge.style.color = inRange(w) ? 'var(--green-ink)' : 'var(--ink-tertiary)';
       }
     });
 
@@ -1408,8 +1363,8 @@ function renderB1TaskRunner(container, nav, mod) {
 
     container.querySelector('#btn-complete-b1task')?.addEventListener('click', () => {
       stopSpeaking();
-      markModuleStepDone(mod.id, 'b1task', `Ukończono zadanie B1 · ${mod.code}`, 8);
-      nav.toast(`Moduł ${mod.code}: zadanie B1 zaliczone!`);
+      markModuleStepDone(mod.id, 'b1task', `Zadanie B1 · ${mod.code}`, 8);
+      nav.toast(`Zadanie B1 (${mod.code}) zaliczone`);
       nav.goTab('today');
     });
   }
@@ -1418,7 +1373,7 @@ function renderB1TaskRunner(container, nav, mod) {
 }
 
 // ============================================================================
-// 9. B1 CHECKPOINT MOCK EXAM (10 realistic PET / TELC items)
+// 9. B1 CHECKPOINT MOCK EXAM
 // ============================================================================
 function renderMockExamRunner(container, nav) {
   const questions = B1_MOCK_QUESTIONS;
@@ -1433,29 +1388,25 @@ function renderMockExamRunner(container, nav) {
       if (prevBest === null || score > prevBest) {
         updateState({ mockBestScore: score });
       }
-      logActivity(6, `Checkpoint B1: ${score}/${questions.length} (${pct}%)`, null, true);
+      logActivity(6, `Checkpoint B1 (${score}/${questions.length})`, null, true);
 
-      let verdict =
-        'Dobry punkt startowy — przerób spokojnie Etap 1 i 2, a wynik szybko wskoczy powyżej 70%.';
-      if (pct >= 80) {
-        verdict = 'Mocny poziom B1! Z takim wynikiem możesz śmiało sięgać po oficjalny arkusz Cambridge PET lub TELC B1.';
-      } else if (pct >= 60) {
-        verdict = 'Jesteś już w okolicach progu zdawalności B1 (60–70%)! Dopracuj luki w Etapie 3 i 4.';
-      }
+      let verdict = 'Dobry punkt startowy — przerób Etap 1 i 2, a wynik szybko przekroczy 70%.';
+      if (pct >= 80) verdict = 'Mocny poziom B1. Możesz śmiało podejść do próbnego arkusza Cambridge PET lub TELC.';
+      else if (pct >= 60) verdict = 'Blisko progu zdawalności B1 (60–70%). Dopracuj Etap 3 i 4.';
 
       container.innerHTML = `
-        <div class="view-enter card complete-card">
-          <div class="complete-badge">${icon('award', 28)}</div>
-          <span class="tag tag-accent">Wynik Checkpointu B1</span>
-          <div style="font-family: var(--font-mono); font-size: 2.3rem; font-weight: 600; color: var(--accent);">
+        <div class="view-enter complete-box">
+          <div class="complete-circle">${icon('award', 26)}</div>
+          <div style="font-size: 0.8rem; color: var(--ink-tertiary);">Checkpoint B1</div>
+          <div style="font-family: var(--font-display); font-size: 2.1rem; font-weight: 700; font-variant-numeric: tabular-nums;">
             ${score}/${questions.length} (${pct}%)
           </div>
-          <p style="font-size: 0.9rem; color: var(--ink-secondary); max-width: 350px; line-height: 1.55;">
+          <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 320px; line-height: 1.48;">
             ${esc(verdict)}
           </p>
-          <div class="stack-sm" style="width: 100%; margin-top: 8px;">
-            <button id="btn-mock-again" class="btn btn-full btn-secondary" type="button">Powtórz Checkpoint B1</button>
-            <button id="btn-mock-today" class="btn btn-full btn-primary" type="button">Wróć do Planu na dziś</button>
+          <div class="stack-xs" style="width: 100%; margin-top: 8px;">
+            <button id="btn-mock-today" class="btn btn-full btn-primary" type="button">Wróć do Dziś</button>
+            <button id="btn-mock-again" class="btn btn-full btn-plain" type="button">Powtórz test</button>
           </div>
         </div>
       `;
@@ -1469,7 +1420,7 @@ function renderMockExamRunner(container, nav) {
     container.innerHTML = `
       <div class="view-enter session-shell">
         <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('arrowLeft', 18)} Wyjdź</button>
+          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
           <span class="session-counter">Checkpoint B1 · ${index + 1}/${questions.length}</span>
         </div>
 
@@ -1477,36 +1428,38 @@ function renderMockExamRunner(container, nav) {
           <div class="progress-fill" style="width: ${Math.round((index / questions.length) * 100)}%"></div>
         </div>
 
-        <section class="card">
-          <span class="tag tag-accent" style="margin-bottom: 10px;">${esc(q.section)}</span>
-          <p class="en-quote" style="font-size: 1.04rem;">${esc(q.prompt)}</p>
-
-          <div class="stack-sm" style="margin-top: 16px;">
-            ${q.options
-              .map((opt, i) => {
-                let cls = '';
-                if (selected !== null) {
-                  if (i === q.answer) cls = 'is-correct';
-                  else if (i === selected) cls = 'is-wrong';
-                }
-                return `<button class="quiz-option ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}><span>${esc(opt)}</span></button>`;
-              })
-              .join('')}
-          </div>
-
-          ${
-            selected !== null
-              ? `
-            <div class="feedback-box ${selected === q.answer ? 'ok' : 'bad'}" style="margin-top: 14px;">
-              <strong>${selected === q.answer ? 'Punkt dla Ciebie!' : 'Klucz B1:'}</strong> ${esc(q.explanation)}
+        <div class="group">
+          <div class="group-pad">
+            <div style="font-size: 0.76rem; font-weight: 500; color: var(--ink-tertiary); margin-bottom: 6px;">
+              ${esc(q.section)}
             </div>
-            <button id="btn-next-m" class="btn btn-full btn-primary" style="margin-top: 12px;" type="button">
-              ${index + 1 < questions.length ? 'Następne zadanie' : 'Pokaż ocenę gotowości B1'} ${icon('arrowRight', 17)}
-            </button>
-          `
-              : ''
-          }
-        </section>
+            <p class="en-sentence" style="font-size: 1.08rem;">${esc(q.prompt)}</p>
+          </div>
+          <div class="divider-line"></div>
+          ${q.options
+            .map((opt, i) => {
+              let cls = '';
+              if (selected !== null) {
+                if (i === q.answer) cls = 'is-correct';
+                else if (i === selected) cls = 'is-wrong';
+              }
+              return `<button class="quiz-opt ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}><span>${esc(opt)}</span></button>`;
+            })
+            .join('')}
+        </div>
+
+        ${
+          selected !== null
+            ? `
+          <div class="feedback-strip ${selected === q.answer ? 'ok' : 'bad'}">
+            <strong>${selected === q.answer ? 'Punkt dla Ciebie.' : 'Klucz B1:'}</strong> ${esc(q.explanation)}
+          </div>
+          <button id="btn-next-m" class="btn btn-full btn-primary" type="button">
+            ${index + 1 < questions.length ? 'Dalej' : 'Zobacz wynik'}
+          </button>
+        `
+            : ''
+        }
       </div>
     `;
 
@@ -1515,14 +1468,9 @@ function renderMockExamRunner(container, nav) {
       btn.addEventListener('click', () => {
         selected = Number(btn.dataset.opt);
         if (selected === q.answer) score += 1;
-        renderMockExamRunnerState();
+        draw();
       });
     });
-
-    function renderMockExamRunnerState() {
-      draw();
-    }
-
     container.querySelector('#btn-next-m')?.addEventListener('click', () => {
       index += 1;
       selected = null;
