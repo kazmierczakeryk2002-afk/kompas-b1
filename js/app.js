@@ -1,4 +1,4 @@
-import { getState, updateState, subscribe } from './engine/state.js';
+import { getState, updateState, subscribe, getActiveMistakes } from './engine/state.js';
 import { getDueCount } from './engine/srs.js';
 import { getModuleById } from './data/curriculum.js';
 import { subscribeAudio, getAudioStatus } from './engine/audio.js';
@@ -70,9 +70,11 @@ function syncChrome() {
   });
 
   const due = getDueCount();
+  const weakCount = getActiveMistakes(50).length;
+  const totalReview = due + weakCount;
   if (srsBadgeEl) {
-    if (due > 0) {
-      srsBadgeEl.textContent = due > 9 ? '9+' : String(due);
+    if (totalReview > 0) {
+      srsBadgeEl.textContent = totalReview > 9 ? '9+' : String(totalReview);
       srsBadgeEl.classList.remove('hidden');
     } else {
       srsBadgeEl.classList.add('hidden');

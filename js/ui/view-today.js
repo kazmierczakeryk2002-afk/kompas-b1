@@ -4,6 +4,8 @@ import {
   updateState,
   getModuleStepState,
   getModuleCompletion,
+  getSpeakingBacklog,
+  getWeakModuleSummary,
   getOverallProgress,
   getLast7DaysRhythm,
   getRecommendedAction,
@@ -30,16 +32,28 @@ export function renderTodayView(container, nav) {
   const rec = getRecommendedAction(mode);
   const progress = getOverallProgress();
   const dueCount = getDueCount();
+  const backlog = getSpeakingBacklog();
+  const weak = getWeakModuleSummary();
   const rhythm = getLast7DaysRhythm();
   const maxDayMin = Math.max(15, ...rhythm.map((d) => d.minutes));
   const todayMin = rhythm[rhythm.length - 1]?.minutes || 0;
 
   const isNextDifferentModule = rec.module.id !== activeMod.id;
-  const primaryLabel = isNextDifferentModule
-    ? `Dalej: ${rec.step.short} (Moduł ${rec.module.id})`
-    : `Zacznij: ${rec.step.title}`;
+  let primaryLabel = `Zacznij: ${rec.step.title}`;
+  if (mode === 'home' && rec.isBacklog) {
+    primaryLabel = `Przegadaj na głos: ${rec.module.code} (+30% → 100%)`;
+  } else if (isNextDifferentModule) {
+    primaryLabel = `Dalej: ${rec.step.short} (${rec.module.code})`;
+  }
 
   const showInstallHint = !state.installDismissed && !isRunningStandalone();
+  const showSoftGuardrail = mode === 'work' && backlog.length >= 3;
+  const modBarClass = modComp.isComplete ? 'is-done' : modComp.waitingForSpeaking ? 'is-warn' : '';
+
+  const weakSummaryLine = weak.byModule
+    .slice(0, 2)
+    .map((m) => `${m.code} (${m.count})`)
+    .join(', ');
 
   container.innerHTML = `
     <div class="view-enter">
@@ -78,6 +92,81 @@ export function renderTodayView(container, nav) {
           : ''
       }
 
+      ${
+        showSoftGuardrail
+          ? `
+        <div class="section-header">
+          <span class="section-label">Równowaga nauki</span>
+        </div>
+        <div class="guardrail-box" id="speaking-guardrail">
+          <div class="guardrail-title">
+            ${icon('mic', 16)} Masz ${plPlural(backlog.length, 'moduł gotowy', 'moduły gotowe', 'modułów gotowych')} do przegadania
+          </div>
+          <p class="guardrail-body">
+            Część cicha (${esc(backlog.map((m) => m.code).join(', '))}) jest za Tobą, ale dopiero 8 min na głos uruchamia mówienie i dopina zielone 100%. Możesz iść dalej w pracy, ale domknij choć jeden w domu lub w słuchawkach.
+          </p>
+          <div>
+            <button id="btn-guardrail-speak" class="btn btn-sm btn-primary" type="button">
+              Przegadaj ${esc(backlog[0].code)} (8 min)
+            </button>
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        mode === 'home' && backlog.length > 0
+          ? `
+        <div class="section-header">
+          <span class="section-label">Kolejka do przegadania (${backlog.length})</span>
+        </div>
+        <section class="group" id="home-backlog-group" aria-label="Moduły czekające na mówienie">
+          ${backlog
+            .map(
+              (bMod) => `
+            <button class="list-row indent-divider" data-speak-mod="${bMod.id}" type="button">
+              <span class="ios-check is-warn">${icon('mic', 12)}</span>
+              <span class="row-main">
+                <div class="row-title is-strong">${esc(bMod.code)} · ${esc(bMod.title)}</div>
+                <div class="row-sub">Część cicha gotowa (70%) · 8 min na głos → 100%</div>
+              </span>
+              <span class="row-trailing">
+                <span style="color: var(--orange-ink); font-weight: 600;">+30%</span>
+                <span class="chevron">${icon('chevronRight', 16)}</span>
+              </span>
+            </button>
+          `
+            )
+            .join('')}
+        </section>
+      `
+          : ''
+      }
+
+      ${
+        weak.total > 0
+          ? `
+        <div class="section-header">
+          <span class="section-label">Słabe punkty · inteligentna powtórka</span>
+        </div>
+        <section class="group" id="weak-points-card">
+          <button id="btn-start-weak" class="list-row indent-divider" type="button">
+            <span class="ios-glyph red">${icon('target', 16)}</span>
+            <span class="row-main">
+              <div class="row-title is-strong">Napraw słabe punkty (${weak.total})</div>
+              <div class="row-sub">Najwięcej: ${esc(weakSummaryLine)} · 2–3 min (cicho)</div>
+            </span>
+            <span class="row-trailing">
+              <span style="color: var(--tint); font-weight: 600;">Start</span>
+              <span class="chevron">${icon('chevronRight', 16)}</span>
+            </span>
+          </button>
+        </section>
+      `
+          : ''
+      }
+
       <!-- Active Module Inset Grouped Section -->
       <div class="section-header">
         <span class="section-label">${esc(activePhase.kicker)} · Moduł ${activeMod.id} z 12</span>
@@ -90,25 +179,29 @@ export function renderTodayView(container, nav) {
             <h2 style="font-family: var(--font-display); font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.28;">
               ${esc(activeMod.title)}
             </h2>
-            <span class="tabular" style="font-size: 0.82rem; font-weight: 500; color: var(--ink-tertiary); white-space: nowrap;">
-              ${modComp.doneCount}/5
+            <span class="tabular" style="font-size: 0.82rem; font-weight: 600; color: ${modComp.isComplete ? 'var(--green-ink)' : modComp.waitingForSpeaking ? 'var(--orange-ink)' : 'var(--ink-tertiary)'}; white-space: nowrap;">
+              ${modComp.percent}% · ${modComp.doneCount}/5
             </span>
           </div>
           <p style="font-size: 0.84rem; color: var(--ink-tertiary); margin-top: 4px; line-height: 1.38;">
             ${esc(activeMod.subtitle)}
           </p>
           <div class="progress-track" style="margin-top: 12px;">
-            <div class="progress-fill ${modComp.isComplete ? 'is-done' : ''}" style="width: ${modComp.percent}%"></div>
+            <div class="progress-fill ${modBarClass}" style="width: ${modComp.percent}%"></div>
+          </div>
+          <div class="row-between" style="margin-top: 7px; font-size: 0.74rem; color: var(--ink-tertiary);">
+            <span>Cicho (praca): ${modComp.workDoneCount}/${modComp.workTotal}</span>
+            <span>Mówienie (dom): ${modComp.speakingDone ? 'gotowe' : 'czeka (+30%)'}</span>
           </div>
         </div>
 
         <div class="divider-line"></div>
 
-        <!-- Flat iOS Checklist Rows (No nested boxes!) -->
+        <!-- Flat iOS Checklist Rows -->
         ${MODULE_STEPS.map((step) => {
           const done = Boolean(stepStates[step.key]);
           const isNext = rec.module.id === activeMod.id && rec.step.key === step.key;
-          const placeLabel = step.mode === 'work' ? 'Cicho' : 'Dom';
+          const placeLabel = step.mode === 'work' ? 'Cicho' : 'Dom · +30%';
           return `
             <button
               class="list-row indent-divider"
@@ -134,8 +227,32 @@ export function renderTodayView(container, nav) {
         </div>
       </section>
       <p class="section-footer">
-        ${mode === 'work' ? 'Tryb w pracy wycisza dźwięk i zapisuje postęp po każdym kliknięciu.' : 'Tryb w domu włącza lektora, ćwiczenia na głos i zadania B1.'}
+        ${
+          mode === 'work'
+            ? 'W pracy robisz 4 ciche kroki (70% modułu) i płynnie idziesz dalej. Mówienie (+30%) czeka w kolejce domowej.'
+            : 'W domu domykasz zaległe moduły na głos (+30%), zamieniając je na pełne zielone 100%.'
+        }
       </p>
+
+      ${
+        mode === 'work' && backlog.length > 0 && backlog.length < 3
+          ? `
+        <div class="section-header">
+          <span class="section-label">Czeka na dom / słuchawki</span>
+        </div>
+        <div class="group" id="work-backlog-strip">
+          <button id="btn-work-backlog-peek" class="list-row indent-divider" type="button">
+            <span class="ios-check is-warn">${icon('mic', 12)}</span>
+            <span class="row-main">
+              <div class="row-title">Do przegadania: ${esc(backlog.map((m) => m.code).join(', '))}</div>
+              <div class="row-sub">Część cicha gotowa (70%) · 8 min na głos domknie na 100%</div>
+            </span>
+            <span class="chevron">${icon('chevronRight', 16)}</span>
+          </button>
+        </div>
+      `
+          : ''
+      }
 
       <!-- Unified Split Stats Bar -->
       <div class="section-header">
@@ -153,7 +270,13 @@ export function renderTodayView(container, nav) {
         <button id="tile-readiness" class="stat-cell" type="button">
           <div class="stat-kicker">Gotowość B1</div>
           <div class="stat-num">${progress.readinessPercent}%</div>
-          <div class="stat-note">${progress.completedModules}/12 mod. · ${plPlural(progress.masteredCards, 'zdanie', 'zdania', 'zdań')}</div>
+          <div class="stat-note">
+            ${progress.completedModules}/12 na 100%${
+              progress.speakingBacklogCount > 0
+                ? ` · ${progress.speakingBacklogCount} na głos`
+                : ` · ${plPlural(progress.masteredCards, 'zdanie', 'zdania', 'zdań')}`
+            }
+          </div>
         </button>
       </div>
 
@@ -244,10 +367,28 @@ export function renderTodayView(container, nav) {
     renderTodayView(container, nav);
   });
 
+  container.querySelector('#btn-start-weak')?.addEventListener('click', () => {
+    nav.startSession('weak', {});
+  });
+
+  container.querySelector('#btn-guardrail-speak')?.addEventListener('click', () => {
+    if (backlog[0]) nav.startSession('speaking', { moduleId: backlog[0].id });
+  });
+
+  container.querySelector('#btn-work-backlog-peek')?.addEventListener('click', () => {
+    if (backlog[0]) nav.startSession('speaking', { moduleId: backlog[0].id });
+  });
+
+  container.querySelectorAll('[data-speak-mod]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      nav.startSession('speaking', { moduleId: Number(btn.dataset.speakMod) });
+    });
+  });
+
   const launchStep = (moduleId, stepKey) => {
     if (stepKey === 'cheat') nav.startSession('cheat', { moduleId });
     else if (stepKey === 'cards') nav.startSession('srs', { moduleId });
-    else if (stepKey === 'drill') nav.startSession('quiz', { moduleId });
+    else if (stepKey === 'drill') nav.startSession('mix', { moduleId });
     else if (stepKey === 'speaking') nav.startSession('speaking', { moduleId });
     else if (stepKey === 'b1task') nav.startSession('b1task', { moduleId });
   };

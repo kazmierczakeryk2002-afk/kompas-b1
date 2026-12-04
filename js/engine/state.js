@@ -12,13 +12,14 @@ export function todayKey(date = new Date()) {
 export function createDefaultState() {
   return {
     version: 1,
-    mode: 'work', // 'work' (cichy, przerywalny) | 'home' (audio, mówienie, B1)
+    mode: 'work', // 'work' (cichy, przerywalny) | 'home' (audio, mówienie)
     theme: 'light',
     voiceAccent: 'en-GB',
     voiceRate: 0.9,
     activeModuleId: 1,
     moduleSteps: {}, // { "1": { cheat: true, cards: false, ... } }
     srs: {}, // { cardId: { reps, intervalDays, ease, dueAt, lastRating } }
+    mistakes: {}, // { itemId: { id, kind, moduleId, wrongCount, fixStreak, lastWrongAt, lastFixedAt, lastSessionId } }
     activityByDay: {}, // { "YYYY-MM-DD": { minutes: number, sessions: number } }
     recentWins: [], // [{ text, ts, moduleId }]
     writingDrafts: {}, // { "1": "..." }
@@ -40,7 +41,11 @@ function loadState() {
     const parsed = JSON.parse(raw);
     return {
       ...createDefaultState(),
-      ...parsed
+      ...parsed,
+      mistakes:
+        parsed.mistakes && typeof parsed.mistakes === 'object' && !Array.isArray(parsed.mistakes)
+          ? parsed.mistakes
+          : {}
     };
   } catch {
     return createDefaultState();
@@ -76,22 +81,57 @@ export function getModuleStepState(moduleId) {
     cheat: false,
     cards: false,
     drill: false,
-    speaking: false,
     b1task: false,
+    speaking: false,
     ...(state.moduleSteps[key] || {})
   };
 }
 
 export function getModuleCompletion(moduleId) {
   const steps = getModuleStepState(moduleId);
+  const workSteps = MODULE_STEPS.filter((s) => s.mode === 'work');
   const doneCount = MODULE_STEPS.filter((s) => Boolean(steps[s.key])).length;
   const total = MODULE_STEPS.length;
+  const workDoneCount = workSteps.filter((s) => Boolean(steps[s.key])).length;
+  const workTotal = workSteps.length;
+  const workComplete = workDoneCount === workTotal;
+  const speakingDone = Boolean(steps.speaking);
+  const waitingForSpeaking = workComplete && !speakingDone;
+
+  // 70% silent work (15+15+20+20) + 30% speaking = 100%
+  const totalWeight = MODULE_STEPS.reduce((sum, s) => sum + (s.weight || 20), 0);
+  const earnedWeight = MODULE_STEPS.reduce((sum, s) => sum + (steps[s.key] ? s.weight || 20 : 0), 0);
+  const weightedPercent = totalWeight ? Math.round((earnedWeight / totalWeight) * 100) : 0;
+
   return {
     doneCount,
     total,
-    percent: Math.round((doneCount / total) * 100),
+    workDoneCount,
+    workTotal,
+    workComplete,
+    speakingDone,
+    waitingForSpeaking,
+    percent: weightedPercent,
+    weightedPercent,
     isComplete: doneCount === total
   };
+}
+
+/**
+ * Returns modules ready to be spoken aloud in Home / headphones mode:
+ * - all modules whose silent 4/4 part is done (waitingForSpeaking), plus
+ * - any earlier module (< activeModuleId) that has started progress but no speaking yet.
+ */
+export function getSpeakingBacklog() {
+  const list = [];
+  for (const mod of MODULES) {
+    const comp = getModuleCompletion(mod.id);
+    if (comp.speakingDone) continue;
+    if (comp.waitingForSpeaking || (mod.id < state.activeModuleId && comp.doneCount > 0)) {
+      list.push(mod);
+    }
+  }
+  return list;
 }
 
 export function markModuleStepDone(moduleId, stepKey, winLabel, minutes = 3) {
@@ -110,13 +150,25 @@ export function markModuleStepDone(moduleId, stepKey, winLabel, minutes = 3) {
     }
   };
 
-  // Auto-advance activeModuleId if current module just reached 5/5
+  // Auto-advance activeModuleId:
+  // 1) If current module reached full 5/5 -> advance to next incomplete module.
+  // 2) If user just closed the 4/4 silent work part of the current module -> advance
+  //    smoothly to the next module with pending silent work (while this module enters
+  //    the "Do przegadania" queue until its 30% speaking step is completed).
   if (Number(moduleId) === Number(state.activeModuleId)) {
     const comp = getModuleCompletion(moduleId);
+    const stepMeta = MODULE_STEPS.find((s) => s.key === stepKey);
     if (comp.isComplete) {
       const nextMod = MODULES.find((m) => m.id > Number(moduleId) && !getModuleCompletion(m.id).isComplete);
       if (nextMod) {
         state = { ...state, activeModuleId: nextMod.id };
+      }
+    } else if (stepMeta?.mode === 'work' && comp.workComplete) {
+      const nextWorkMod =
+        MODULES.find((m) => m.id > Number(moduleId) && !getModuleCompletion(m.id).workComplete) ||
+        MODULES.find((m) => m.id !== Number(moduleId) && !getModuleCompletion(m.id).workComplete);
+      if (nextWorkMod) {
+        state = { ...state, activeModuleId: nextWorkMod.id };
       }
     }
   }
@@ -203,11 +255,17 @@ export function getOverallProgress() {
   const totalSteps = MODULES.length * MODULE_STEPS.length;
   let completedSteps = 0;
   let completedModules = 0;
+  let silentDoneModules = 0;
+  let speakingDoneModules = 0;
+  let weightedSum = 0;
 
   for (const mod of MODULES) {
     const comp = getModuleCompletion(mod.id);
     completedSteps += comp.doneCount;
+    weightedSum += comp.weightedPercent;
     if (comp.isComplete) completedModules += 1;
+    if (comp.workComplete) silentDoneModules += 1;
+    if (comp.speakingDone) speakingDoneModules += 1;
   }
 
   const allCards = getAllCards();
@@ -219,15 +277,18 @@ export function getOverallProgress() {
     if (rec && rec.intervalDays >= 3) masteredCards += 1;
   }
 
-  // B1 readiness blends curriculum steps (75%) + mastered SRS phrases (25%)
-  const stepRatio = totalSteps ? completedSteps / totalSteps : 0;
+  // B1 readiness blends weighted curriculum progress (70% silent / 30% speaking) + mastered SRS phrases
+  const weightedRatio = MODULES.length ? weightedSum / (MODULES.length * 100) : 0;
   const srsRatio = allCards.length ? masteredCards / allCards.length : 0;
-  const readinessPercent = Math.min(100, Math.round((stepRatio * 0.78 + srsRatio * 0.22) * 100));
+  const readinessPercent = Math.min(100, Math.round((weightedRatio * 0.78 + srsRatio * 0.22) * 100));
 
   return {
     completedSteps,
     totalSteps,
     completedModules,
+    silentDoneModules,
+    speakingDoneModules,
+    speakingBacklogCount: getSpeakingBacklog().length,
     totalModules: MODULES.length,
     startedCards,
     masteredCards,
@@ -259,46 +320,69 @@ export function getLast7DaysRhythm() {
 export function getRecommendedAction(mode = state.mode) {
   const activeMod = getModuleById(state.activeModuleId);
   const steps = getModuleStepState(activeMod.id);
+  const workSteps = MODULE_STEPS.filter((s) => s.mode === 'work');
+  const speakingStep = MODULE_STEPS.find((s) => s.key === 'speaking') || MODULE_STEPS[MODULE_STEPS.length - 1];
 
-  // Pick next incomplete step matching the selected mode first
-  const modeSteps = MODULE_STEPS.filter((s) => s.mode === mode);
-  const nextInMode = modeSteps.find((s) => !steps[s.key]);
-
-  if (nextInMode) {
-    return {
-      module: activeMod,
-      step: nextInMode,
-      reason:
-        mode === 'work'
-          ? 'Cichy krok do zrobienia w 2–4 minuty · zapis po każdym kliknięciu'
-          : 'Sesja domowa z odsłuchem i praktyką na głos · 8–15 min'
-    };
-  }
-
-  // All steps for this mode in current module are done!
-  // Check if any step in the OTHER mode remains in current module
-  const otherIncomplete = MODULE_STEPS.find((s) => !steps[s.key]);
-  if (otherIncomplete && mode === 'work') {
-    // In work mode, suggest silent sprint/SRS or peeking at next module's cheat sheet
-    const nextMod = MODULES.find((m) => m.id === activeMod.id + 1);
-    if (nextMod && !getModuleStepState(nextMod.id).cheat) {
+  if (mode === 'home') {
+    // In Home mode, prioritize the oldest module waiting in the Speaking Backlog first!
+    const backlog = getSpeakingBacklog();
+    if (backlog.length > 0) {
       return {
-        module: nextMod,
-        step: MODULE_STEPS[0],
-        reason: `Cicha część Modułu ${activeMod.id} jest już zrobiona — możesz w pracy zerknąć na ściągawkę Modułu ${nextMod.id}, a wieczorem domknąć audio z Modułu ${activeMod.id}.`
+        module: backlog[0],
+        step: speakingStep,
+        isBacklog: true,
+        reason: `Część cicha ${backlog[0].code} jest już gotowa — 8 min na głos domknie ten moduł na zielone 100%.`
+      };
+    }
+
+    if (!steps.speaking) {
+      return {
+        module: activeMod,
+        step: speakingStep,
+        isBacklog: false,
+        reason: 'Sesja domowa z odsłuchem i mówieniem na głos — warta 30% całego modułu.'
+      };
+    }
+
+    const nextNeedSpeak = MODULES.find((m) => !getModuleStepState(m.id).speaking);
+    if (nextNeedSpeak) {
+      return {
+        module: nextNeedSpeak,
+        step: speakingStep,
+        isBacklog: false,
+        reason: `Następny moduł do przegadania na głos (${nextNeedSpeak.code}).`
+      };
+    }
+  } else {
+    // Work (silent) mode: never hard-block on Home speaking — advance smoothly through silent steps
+    const nextWorkInActive = workSteps.find((s) => !steps[s.key]);
+    if (nextWorkInActive) {
+      return {
+        module: activeMod,
+        step: nextWorkInActive,
+        isBacklog: false,
+        reason: 'Cichy krok do zrobienia w pracy · zapis po każdym kliknięciu.'
+      };
+    }
+
+    // Active module's silent work is 4/4 done -> pick next module with pending silent work
+    const nextWorkMod =
+      MODULES.find((m) => m.id > activeMod.id && !getModuleCompletion(m.id).workComplete) ||
+      MODULES.find((m) => !getModuleCompletion(m.id).workComplete);
+
+    if (nextWorkMod) {
+      const nSteps = getModuleStepState(nextWorkMod.id);
+      const nStep = workSteps.find((s) => !nSteps[s.key]) || workSteps[0];
+      return {
+        module: nextWorkMod,
+        step: nStep,
+        isBacklog: false,
+        reason: `Cicha część ${activeMod.code} gotowa — idź dalej w ciszy, a mówienie czeka w kolejce domowej.`
       };
     }
   }
 
-  if (otherIncomplete) {
-    return {
-      module: activeMod,
-      step: otherIncomplete,
-      reason: 'Ostatni brakujący element, żeby zamknąć ten moduł na 100%.'
-    };
-  }
-
-  // Find first incomplete module anywhere
+  // Fallback: any incomplete step anywhere
   const firstOpen = MODULES.find((m) => !getModuleCompletion(m.id).isComplete);
   if (firstOpen) {
     const fSteps = getModuleStepState(firstOpen.id);
@@ -306,15 +390,113 @@ export function getRecommendedAction(mode = state.mode) {
     return {
       module: firstOpen,
       step: fStep,
-      reason: 'Kolejny moduł na Twojej mapie do B1.'
+      isBacklog: fStep.key === 'speaking',
+      reason: 'Ostatni brakujący element na Twojej mapie do B1.'
     };
   }
 
   // Everything finished!
   return {
     module: MODULES[MODULES.length - 1],
-    step: MODULE_STEPS[4],
-    reason: 'Ukończyłeś całą mapę B1! Utrwalaj płynność powtórkami SRS i Checkpointem B1.'
+    step: speakingStep,
+    isBacklog: false,
+    reason: 'Ukończyłeś całą mapę B1! Utrwalaj płynność powtórkami SRS, słabymi punktami i Checkpointem B1.'
+  };
+}
+
+// ============================================================================
+// WEAK-POINTS ERROR TRACKER (100% local adaptive practice, 2-streak graduation)
+// ============================================================================
+export function recordMistake(itemId, kind, moduleId) {
+  if (!itemId) return;
+  const prev = state.mistakes?.[itemId];
+  state = {
+    ...state,
+    mistakes: {
+      ...(state.mistakes || {}),
+      [itemId]: {
+        id: itemId,
+        kind: kind || prev?.kind || 'quiz',
+        moduleId: Number(moduleId) || prev?.moduleId || 1,
+        wrongCount: (prev?.wrongCount || 0) + 1,
+        fixStreak: 0,
+        lastWrongAt: Date.now(),
+        lastFixedAt: prev?.lastFixedAt || 0,
+        lastSessionId: null
+      }
+    }
+  };
+  saveState();
+}
+
+/**
+ * Records a correct answer for a tracked mistake.
+ * Requires 2 correct answers in SEPARATE sessions/attempts to graduate and leave the queue.
+ */
+export function recordCorrect(itemId, sessionToken = null) {
+  if (!itemId || !state.mistakes?.[itemId]) {
+    return { tracked: false, graduated: false, fixStreak: 0 };
+  }
+  const prev = state.mistakes[itemId];
+  // Prevent retrying inside the exact same attempt from counting twice
+  if (sessionToken && prev.lastSessionId === sessionToken) {
+    return { tracked: true, graduated: false, fixStreak: prev.fixStreak };
+  }
+
+  const nextStreak = (prev.fixStreak || 0) + 1;
+  const nextMistakes = { ...state.mistakes };
+
+  if (nextStreak >= 2) {
+    delete nextMistakes[itemId];
+    state = { ...state, mistakes: nextMistakes };
+    saveState();
+    return { tracked: true, graduated: true, fixStreak: 2 };
+  }
+
+  nextMistakes[itemId] = {
+    ...prev,
+    fixStreak: nextStreak,
+    lastFixedAt: Date.now(),
+    lastSessionId: sessionToken || `s_${Date.now()}`
+  };
+  state = { ...state, mistakes: nextMistakes };
+  saveState();
+  return { tracked: true, graduated: false, fixStreak: nextStreak };
+}
+
+export function getActiveMistakes(limit = 50) {
+  const entries = Object.values(state.mistakes || {});
+  entries.sort((a, b) => {
+    // Unfixed errors (fixStreak 0) come before 1/2-fixed errors
+    if ((a.fixStreak || 0) !== (b.fixStreak || 0)) {
+      return (a.fixStreak || 0) - (b.fixStreak || 0);
+    }
+    // Higher repeat-mistake count comes first
+    if ((b.wrongCount || 0) !== (a.wrongCount || 0)) {
+      return (b.wrongCount || 0) - (a.wrongCount || 0);
+    }
+    // Oldest untouched comes first
+    return (a.lastFixedAt || a.lastWrongAt || 0) - (b.lastFixedAt || b.lastWrongAt || 0);
+  });
+  return entries.slice(0, limit);
+}
+
+export function getWeakModuleSummary() {
+  const active = getActiveMistakes(200);
+  const counts = new Map();
+  for (const m of active) {
+    counts.set(m.moduleId, (counts.get(m.moduleId) || 0) + 1);
+  }
+  const byModule = [...counts.entries()]
+    .map(([modId, count]) => {
+      const mod = getModuleById(modId);
+      return { moduleId: mod.id, code: mod.code, title: mod.title, count };
+    })
+    .sort((a, b) => b.count - a.count || a.moduleId - b.moduleId);
+
+  return {
+    total: active.length,
+    byModule
   };
 }
 
@@ -355,6 +537,10 @@ export function importStateJson(rawJson) {
       parsed.srs && typeof parsed.srs === 'object' && !Array.isArray(parsed.srs)
         ? parsed.srs
         : defaults.srs,
+    mistakes:
+      parsed.mistakes && typeof parsed.mistakes === 'object' && !Array.isArray(parsed.mistakes)
+        ? parsed.mistakes
+        : defaults.mistakes,
     activityByDay:
       parsed.activityByDay && typeof parsed.activityByDay === 'object' && !Array.isArray(parsed.activityByDay)
         ? parsed.activityByDay

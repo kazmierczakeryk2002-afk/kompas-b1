@@ -7,14 +7,25 @@ import {
 import {
   getState,
   updateState,
+  getModuleCompletion,
+  getSpeakingBacklog,
+  getWeakModuleSummary,
   markModuleStepDone,
   logActivity,
   setResumableSession,
-  saveWritingDraft
+  saveWritingDraft,
+  recordMistake,
+  recordCorrect
 } from '../engine/state.js';
 import { getDueQueue, getDueCount, rateCard, previewNextInterval } from '../engine/srs.js';
 import { speakText, stopSpeaking } from '../engine/audio.js';
 import { esc, icon, plPlural } from './icons.js';
+import {
+  renderMixRunner,
+  renderWeakPointsRunner,
+  renderMixedSprintRunner,
+  renderReadingRunner
+} from './runner-mix.js';
 
 let activeTimerId = null;
 
@@ -49,8 +60,38 @@ export function renderPracticeHub(container, nav, filter = 'all') {
   const state = getState();
   const activeMod = getModuleById(state.activeModuleId);
   const dueCount = getDueCount();
+  const weak = getWeakModuleSummary();
+  const backlog = getSpeakingBacklog();
+
+  const weakTopText =
+    weak.total > 0
+      ? `Najwięcej: ${weak.byModule
+          .slice(0, 2)
+          .map((x) => `${x.code} (${x.count})`)
+          .join(', ')}`
+      : 'Brak zaległych błędów — wszystko na czysto';
 
   const items = [
+    {
+      id: 'weak',
+      mode: 'work',
+      glyph: 'target',
+      color: weak.total > 0 ? 'red' : 'green',
+      title: 'Napraw słabe punkty',
+      sub: weakTopText,
+      meta: weak.total > 0 ? plPlural(weak.total, 'błąd', 'błędy', 'błędów') : 'Czysto',
+      action: () => nav.startSession('weak', {})
+    },
+    {
+      id: 'mix',
+      mode: 'work',
+      glyph: 'message',
+      color: 'blue',
+      title: `Trening Miks (${activeMod.code})`,
+      sub: 'Quiz, układanka, mini-czat, błąd i Reading B1',
+      meta: '5 min',
+      action: () => nav.startSession('mix', { moduleId: activeMod.id })
+    },
     {
       id: 'srs',
       mode: 'work',
@@ -62,54 +103,44 @@ export function renderPracticeHub(container, nav, filter = 'all') {
       action: () => nav.startSession('srs', { queueMode: dueCount > 0 ? 'due' : 'module', moduleId: activeMod.id })
     },
     {
+      id: 'b1task',
+      mode: 'work',
+      glyph: 'edit',
+      color: 'charcoal',
+      title: `Pisanie i Maile B1 (${activeMod.code})`,
+      sub: 'Ciche pisanie na telefonie · autozapis szkicu i wzorzec',
+      meta: '6 min',
+      action: () => nav.startSession('b1task', { moduleId: activeMod.id })
+    },
+    {
       id: 'sprint',
       mode: 'work',
       glyph: 'compass',
-      color: 'blue',
-      title: 'Szybki Sprint Gramatyczny',
-      sub: '6 wymieszanych pytań z przerobionych modułów',
+      color: 'teal',
+      title: 'Szybki Sprint Miks',
+      sub: '6 wymieszanych zadań (quiz, czat, błędy) z modułów',
       meta: '3 min',
       action: () => nav.startSession('sprint', { moduleId: activeMod.id })
     },
     {
+      id: 'reading',
+      mode: 'work',
+      glyph: 'book',
+      color: 'blue',
+      title: `Czytanie B1 · PET (${activeMod.code})`,
+      sub: 'Krótki tekst egzaminacyjny + 2 pytania ze zrozumieniem',
+      meta: '3 min',
+      action: () => nav.startSession('reading', { moduleId: activeMod.id })
+    },
+    {
       id: 'builder',
       mode: 'work',
-      glyph: 'edit',
+      glyph: 'layers',
       color: 'green',
-      title: 'Układanka Zdań',
-      sub: `Naturalny szyk słów kciukiem (${activeMod.code})`,
+      title: `Układanka Zdań (${activeMod.code})`,
+      sub: 'Naturalny szyk słów kciukiem z wyjaśnieniem',
       meta: '3 min',
       action: () => nav.startSession('builder', { moduleId: activeMod.id })
-    },
-    {
-      id: 'shadowing',
-      mode: 'home',
-      glyph: 'headphones',
-      color: 'teal',
-      title: 'Shadowing Audio Lab',
-      sub: `Odsłuch i powtarzanie na głos za lektorem (${activeMod.code})`,
-      meta: '6 min',
-      action: () => nav.startSession('shadowing', { moduleId: activeMod.id })
-    },
-    {
-      id: 'speaking',
-      mode: 'home',
-      glyph: 'mic',
-      color: 'blue',
-      title: 'Trener Mówienia 60s',
-      sub: `Timer, gotowe klocki na start i wzór (${activeMod.code})`,
-      meta: '8 min',
-      action: () => nav.startSession('speaking', { moduleId: activeMod.id })
-    },
-    {
-      id: 'b1task',
-      mode: 'home',
-      glyph: 'book',
-      color: 'charcoal',
-      title: 'Pisanie i Maile B1',
-      sub: `Licznik słów, check-lista i wzorzec (${activeMod.code})`,
-      meta: '10 min',
-      action: () => nav.startSession('b1task', { moduleId: activeMod.id })
     },
     {
       id: 'mock',
@@ -120,6 +151,40 @@ export function renderPracticeHub(container, nav, filter = 'all') {
       sub: '10 przekrojowych zadań: czytanie, gramatyka, maile',
       meta: state.mockBestScore !== null ? `${state.mockBestScore}/10` : '6 min',
       action: () => nav.startSession('mock', {})
+    },
+    ...(backlog.length > 0
+      ? [
+          {
+            id: 'backlog-speak',
+            mode: 'home',
+            glyph: 'mic',
+            color: 'orange',
+            title: `Kolejka do przegadania (${backlog[0].code})`,
+            sub: `Domknij ${backlog[0].code} na 100% · czeka ${plPlural(backlog.length, 'moduł', 'moduły', 'modułów')}`,
+            meta: '8 min',
+            action: () => nav.startSession('speaking', { moduleId: backlog[0].id })
+          }
+        ]
+      : []),
+    {
+      id: 'shadowing',
+      mode: 'home',
+      glyph: 'headphones',
+      color: 'teal',
+      title: `Shadowing Audio Lab (${activeMod.code})`,
+      sub: 'Odsłuch i powtarzanie zdań na głos za lektorem',
+      meta: '6 min',
+      action: () => nav.startSession('shadowing', { moduleId: activeMod.id })
+    },
+    {
+      id: 'speaking',
+      mode: 'home',
+      glyph: 'mic',
+      color: 'blue',
+      title: `Trener Mówienia 60s (${activeMod.code})`,
+      sub: 'Timer, klocki na start i wzór audio (warte 30% modułu)',
+      meta: '8 min',
+      action: () => nav.startSession('speaking', { moduleId: activeMod.id })
     }
   ];
 
@@ -178,7 +243,7 @@ export function renderPracticeHub(container, nav, filter = 'all') {
         filter === 'all' || filter === 'work'
           ? `
         <div class="section-header">
-          <span class="section-label">W pracy · cicho i bez dźwięku</span>
+          <span class="section-label">W pracy · cicho, różnorodnie i bez dźwięku</span>
         </div>
         ${renderGroup(workItems)}
       `
@@ -189,7 +254,7 @@ export function renderPracticeHub(container, nav, filter = 'all') {
         filter === 'all' || filter === 'home'
           ? `
         <div class="section-header">
-          <span class="section-label">W domu · audio, mówienie i pisanie</span>
+          <span class="section-label">W domu · audio i mówienie (domyka moduł na 100%)</span>
         </div>
         ${renderGroup(homeItems)}
       `
@@ -221,8 +286,11 @@ export function renderPracticeSession(container, nav, type, params = {}) {
 
   if (type === 'cheat') return renderCheatSheetRunner(container, nav, mod);
   if (type === 'srs') return renderSrsRunner(container, nav, params);
+  if (type === 'mix') return renderMixRunner(container, nav, mod, params);
+  if (type === 'weak') return renderWeakPointsRunner(container, nav, params);
+  if (type === 'reading') return renderReadingRunner(container, nav, mod);
   if (type === 'quiz') return renderQuizRunner(container, nav, mod, params);
-  if (type === 'sprint') return renderSprintRunner(container, nav, mod);
+  if (type === 'sprint') return renderMixedSprintRunner(container, nav, mod);
   if (type === 'builder') return renderBuilderRunner(container, nav, mod, params);
   if (type === 'shadowing') return renderShadowingRunner(container, nav, mod);
   if (type === 'speaking') return renderSpeakingRunner(container, nav, mod);
@@ -361,6 +429,7 @@ function renderCheatSheetRunner(container, nav, mod) {
 // ============================================================================
 function renderSrsRunner(container, nav, params = {}) {
   const initialState = getState();
+  const srsSessionToken = `srs_${Date.now()}`;
   let deck = [];
   let index = 0;
   let moduleScopeId = params.moduleId || null;
@@ -433,7 +502,7 @@ function renderSrsRunner(container, nav, params = {}) {
           <div class="stack-xs" style="width: 100%; margin-top: 8px;">
             ${
               moduleScopeId
-                ? `<button id="btn-srs-next-quiz" class="btn btn-full btn-primary" type="button">Dalej: Quiz (${`M${String(moduleScopeId).padStart(2, '0')}`})</button>`
+                ? `<button id="btn-srs-next-mix" class="btn btn-full btn-primary" type="button">Dalej: Trening Miks (${`M${String(moduleScopeId).padStart(2, '0')}`})</button>`
                 : ''
             }
             <button id="btn-srs-home" class="btn btn-full btn-plain" type="button">Wróć do Dziś</button>
@@ -441,8 +510,8 @@ function renderSrsRunner(container, nav, params = {}) {
         </div>
       `;
 
-      container.querySelector('#btn-srs-next-quiz')?.addEventListener('click', () => {
-        nav.startSession('quiz', { moduleId: moduleScopeId });
+      container.querySelector('#btn-srs-next-mix')?.addEventListener('click', () => {
+        nav.startSession('mix', { moduleId: moduleScopeId });
       });
       container.querySelector('#btn-srs-home')?.addEventListener('click', () => nav.goTab('today'));
       return;
@@ -592,8 +661,13 @@ function renderSrsRunner(container, nav, params = {}) {
         const rating = btn.dataset.rate;
         rateCard(card.id, rating);
         ratedCount += 1;
-        if (rating === 'again' && !card._requeued) {
-          deck.push({ ...card, _requeued: true });
+        if (rating === 'again') {
+          if (!card._requeued) {
+            recordMistake(`card_${card.id}`, 'card', card.moduleId || moduleScopeId || 1);
+            deck.push({ ...card, _requeued: true });
+          }
+        } else if (!card._requeued) {
+          recordCorrect(`card_${card.id}`, srsSessionToken);
         }
         index += 1;
         revealed = false;
@@ -606,11 +680,12 @@ function renderSrsRunner(container, nav, params = {}) {
 }
 
 // ============================================================================
-// 3. CONTEXTUAL QUIZ RUNNER (Native iOS Grouped Options)
+// 3. CONTEXTUAL QUIZ RUNNER (Native iOS Grouped Options + Mistake Tracking)
 // ============================================================================
 function renderQuizRunner(container, nav, mod, params = {}) {
   const state = getState();
   const questions = mod.quiz;
+  const sessionToken = `quiz_${Date.now()}`;
   let index = 0;
   let score = 0;
   let selected = null;
@@ -642,7 +717,7 @@ function renderQuizRunner(container, nav, mod, params = {}) {
           <div class="complete-circle">${icon('check', 26)}</div>
           <h1 style="font-family: var(--font-display); font-size: 1.4rem; font-weight: 700;">Wynik ${score} / ${questions.length}</h1>
           <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
-            ${score === questions.length ? 'Bezbłędnie — ta konstrukcja wchodzi już naturalnie.' : 'Każda odpowiedź z wyjaśnieniem szybko porządkuje schemat.'}
+            ${score === questions.length ? 'Bezbłędnie — ta konstrukcja wchodzi już naturalnie.' : 'Błędne pytania trafiły automatycznie do „Słabych punktów”.'}
           </p>
           <div class="stack-xs" style="width: 100%; margin-top: 8px;">
             <button id="btn-to-builder" class="btn btn-full btn-primary" type="button">Dalej: Układanka zdań</button>
@@ -718,7 +793,13 @@ function renderQuizRunner(container, nav, mod, params = {}) {
     container.querySelectorAll('[data-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selected = Number(btn.dataset.opt);
-        if (selected === q.answer) score += 1;
+        const itemId = `q_${mod.id}_${index}`;
+        if (selected === q.answer) {
+          score += 1;
+          recordCorrect(itemId, sessionToken);
+        } else {
+          recordMistake(itemId, 'quiz', mod.id);
+        }
         renderQ();
       });
     });
@@ -734,113 +815,17 @@ function renderQuizRunner(container, nav, mod, params = {}) {
 }
 
 // ============================================================================
-// 4. INTERLEAVED GRAMMAR SPRINT
-// ============================================================================
-function renderSprintRunner(container, nav, activeMod) {
-  const pool = [];
-  for (const m of MODULES) {
-    if (m.id <= Math.max(activeMod.id, 3)) {
-      for (const q of m.quiz) pool.push({ ...q, modCode: m.code });
-    }
-  }
-  const questions = shuffle(pool).slice(0, 6);
-  let index = 0;
-  let score = 0;
-  let selected = null;
-
-  function renderQ() {
-    if (index >= questions.length) {
-      logActivity(3, `Sprint gramatyczny (${score}/${questions.length})`, activeMod.id, true);
-      container.innerHTML = `
-        <div class="view-enter complete-box">
-          <div class="complete-circle">${icon('check', 26)}</div>
-          <h1 style="font-family: var(--font-display); font-size: 1.4rem; font-weight: 700;">Sprint · ${score}/${questions.length}</h1>
-          <p style="font-size: 0.9rem; color: var(--ink-tertiary); max-width: 310px;">
-            Mieszanie zagadnień trenuje szybkie rozpoznawanie czasu tak jak w realnej rozmowie.
-          </p>
-          <div class="stack-xs" style="width: 100%; margin-top: 8px;">
-            <button id="btn-sprint-again" class="btn btn-full btn-primary" type="button">Nowa seria 6 pytań</button>
-            <button id="btn-sprint-done" class="btn btn-full btn-plain" type="button">Wróć</button>
-          </div>
-        </div>
-      `;
-      container.querySelector('#btn-sprint-again')?.addEventListener('click', () => renderSprintRunner(container, nav, activeMod));
-      container.querySelector('#btn-sprint-done')?.addEventListener('click', () => nav.goBack());
-      return;
-    }
-
-    const q = questions[index];
-    container.innerHTML = `
-      <div class="view-enter session-shell">
-        <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
-          <span class="session-counter">${esc(q.modCode)} · ${index + 1}/${questions.length}</span>
-        </div>
-
-        <div class="progress-track">
-          <div class="progress-fill" style="width: ${Math.round((index / questions.length) * 100)}%"></div>
-        </div>
-
-        <div class="group">
-          <div class="group-pad">
-            <p class="en-sentence" style="font-size: 1.12rem;">${esc(q.prompt)}</p>
-          </div>
-          <div class="divider-line"></div>
-          ${q.options
-            .map((opt, i) => {
-              let cls = '';
-              if (selected !== null) {
-                if (i === q.answer) cls = 'is-correct';
-                else if (i === selected) cls = 'is-wrong';
-              }
-              return `<button class="quiz-opt ${cls}" data-opt="${i}" type="button" ${selected !== null ? 'disabled' : ''}><span>${esc(opt)}</span></button>`;
-            })
-            .join('')}
-        </div>
-
-        ${
-          selected !== null
-            ? `
-          <div class="feedback-strip ${selected === q.answer ? 'ok' : 'bad'}">
-            <strong>${selected === q.answer ? 'Dobrze.' : 'Wyjaśnienie:'}</strong> ${esc(q.explanation)}
-          </div>
-          <button id="btn-next" class="btn btn-full btn-primary" type="button">
-            ${index + 1 < questions.length ? 'Dalej' : 'Podsumowanie'}
-          </button>
-        `
-            : ''
-        }
-      </div>
-    `;
-
-    container.querySelector('#btn-exit')?.addEventListener('click', () => nav.goBack());
-    container.querySelectorAll('[data-opt]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selected = Number(btn.dataset.opt);
-        if (selected === q.answer) score += 1;
-        renderQ();
-      });
-    });
-    container.querySelector('#btn-next')?.addEventListener('click', () => {
-      index += 1;
-      selected = null;
-      renderQ();
-    });
-  }
-
-  renderQ();
-}
-
-// ============================================================================
-// 5. THUMB-TAP SENTENCE BUILDER (Resumable + Audio on Check)
+// 5. THUMB-TAP SENTENCE BUILDER (Resumable + Audio on Check + Mistake Tracking)
 // ============================================================================
 function renderBuilderRunner(container, nav, mod, params = {}) {
   const puzzles = mod.builders;
+  const sessionToken = `builder_${Date.now()}`;
   let index = 0;
   let bank = [];
   let chosen = [];
   let status = null;
   let showHint = false;
+  let firstChecked = false;
 
   const saved = getState().resumableSession;
   if (params.resume && saved?.type === 'builder' && saved.moduleId === mod.id) {
@@ -884,6 +869,7 @@ function renderBuilderRunner(container, nav, mod, params = {}) {
     chosen = [];
     status = null;
     showHint = false;
+    firstChecked = false;
     draw();
   }
 
@@ -1047,7 +1033,14 @@ function renderBuilderRunner(container, nav, mod, params = {}) {
 
     container.querySelector('#btn-check-p')?.addEventListener('click', () => {
       const built = chosen.map((c) => c.word).join(' ').trim();
-      status = built.toLowerCase() === p.en.trim().toLowerCase() ? 'ok' : 'wrong';
+      const isOk = built.toLowerCase() === p.en.trim().toLowerCase();
+      status = isOk ? 'ok' : 'wrong';
+      if (!firstChecked) {
+        firstChecked = true;
+        const itemId = `b_${mod.id}_${index}`;
+        if (isOk) recordCorrect(itemId, sessionToken);
+        else recordMistake(itemId, 'builder', mod.id);
+      }
       draw();
     });
 
@@ -1564,8 +1557,13 @@ function renderB1TaskRunner(container, nav, mod) {
 
     container.querySelector('#btn-complete-b1task')?.addEventListener('click', () => {
       stopSpeaking();
-      markModuleStepDone(mod.id, 'b1task', `Zadanie B1 · ${mod.code}`, 8);
-      nav.toast(`Zadanie B1 (${mod.code}) zaliczone`);
+      markModuleStepDone(mod.id, 'b1task', `Zadanie B1 · ${mod.code}`, 6);
+      const comp = getModuleCompletion(mod.id);
+      if (comp.waitingForSpeaking) {
+        nav.toast(`Cicha część ${mod.code} gotowa! Mówienie czeka w domu`);
+      } else {
+        nav.toast(`Zadanie B1 (${mod.code}) zaliczone`);
+      }
       nav.goTab('today');
     });
   }

@@ -1,5 +1,8 @@
 import { MODULES_PART_1 } from './modules-part1.js';
 import { MODULES_PART_2 } from './modules-part2.js';
+import { MIX_EXTRAS_BY_MODULE, getMixExtras } from './mix-content.js';
+
+export { MIX_EXTRAS_BY_MODULE, getMixExtras };
 
 export const PHASES = [
   {
@@ -30,12 +33,14 @@ export const PHASES = [
 
 export const MODULES = [...MODULES_PART_1, ...MODULES_PART_2];
 
+// 70% cichej pracy (4 kroki) + 30% mówienia na głos (domyka moduł na 100%)
 export const MODULE_STEPS = [
   {
     key: 'cheat',
     title: 'Ściągawka w 2 minuty',
     short: 'Ściągawka',
     mode: 'work',
+    weight: 15,
     duration: '2 min',
     desc: 'Zasada po polsku + 3 pułapki Polaków'
   },
@@ -44,32 +49,36 @@ export const MODULE_STEPS = [
     title: 'Fiszki zdaniowe (SRS)',
     short: 'Fiszki',
     mode: 'work',
+    weight: 15,
     duration: '3 min',
     desc: 'Pełne życiowe zdania — zapis po każdej karcie'
   },
   {
     key: 'drill',
-    title: 'Quiz + Układanka zdań',
-    short: 'Quiz',
+    title: 'Trening Miks (Quiz, Szyk, Czat, Reading)',
+    short: 'Trening Miks',
     mode: 'work',
-    duration: '4 min',
-    desc: 'Cichy trening kciukiem, przerywalny w każdej sekundzie'
+    weight: 20,
+    duration: '5 min',
+    desc: 'Różnorodny trening kciukiem bez nudy — przerywalny w każdej sekundzie'
+  },
+  {
+    key: 'b1task',
+    title: 'Zadanie pisemne B1',
+    short: 'Zadanie B1',
+    mode: 'work',
+    weight: 20,
+    duration: '6 min',
+    desc: 'Krótki mail / wypowiedź na telefonie — szkic zapisuje się automatycznie'
   },
   {
     key: 'speaking',
     title: 'Shadowing i mówienie 60s',
     short: 'Mówienie',
     mode: 'home',
+    weight: 30,
     duration: '8 min',
-    desc: 'Odsłuch z lektorem + powtarzanie na głos'
-  },
-  {
-    key: 'b1task',
-    title: 'Zadanie komunikacyjne B1',
-    short: 'Zadanie B1',
-    mode: 'home',
-    duration: '8 min',
-    desc: 'Mail / historia / egzamin z check-listą i wzorcem'
+    desc: 'Odsłuch i mówienie na głos — domyka moduł na zielone 100%'
   }
 ];
 
@@ -90,6 +99,90 @@ export function getAllCards() {
     }
   }
   return list;
+}
+
+/**
+ * Resolves any stable exercise ID (used by the Weak-Points Error Tracker) back into a
+ * ready-to-render item object so mistakes persist reliably across reloads and backups.
+ */
+export function getExerciseById(itemId) {
+  if (!itemId || typeof itemId !== 'string') return null;
+
+  // 1. Flashcards: card_<cardId>
+  if (itemId.startsWith('card_')) {
+    const rawId = itemId.slice(5);
+    for (const mod of MODULES) {
+      const card = mod.cards.find((c) => c.id === rawId);
+      if (card) {
+        return {
+          id: itemId,
+          kind: 'card',
+          moduleId: mod.id,
+          moduleCode: mod.code,
+          data: { ...card, moduleId: mod.id, moduleCode: mod.code }
+        };
+      }
+    }
+    return null;
+  }
+
+  // 2. Module Quiz: q_<modId>_<idx>
+  const qMatch = /^q_(\d+)_(\d+)$/.exec(itemId);
+  if (qMatch) {
+    const mod = MODULES.find((m) => m.id === Number(qMatch[1]));
+    const q = mod?.quiz?.[Number(qMatch[2])];
+    if (mod && q) {
+      return { id: itemId, kind: 'quiz', moduleId: mod.id, moduleCode: mod.code, data: q };
+    }
+    return null;
+  }
+
+  // 3. Sentence Builder: b_<modId>_<idx>
+  const bMatch = /^b_(\d+)_(\d+)$/.exec(itemId);
+  if (bMatch) {
+    const mod = MODULES.find((m) => m.id === Number(bMatch[1]));
+    const puzzle = mod?.builders?.[Number(bMatch[2])];
+    if (mod && puzzle) {
+      return { id: itemId, kind: 'builder', moduleId: mod.id, moduleCode: mod.code, data: puzzle };
+    }
+    return null;
+  }
+
+  // 4. Mix extras: chat, errorSpot, reading
+  for (const mod of MODULES) {
+    const extras = MIX_EXTRAS_BY_MODULE[mod.id];
+    if (!extras) continue;
+
+    const chatItem = extras.chat?.find((c) => c.id === itemId);
+    if (chatItem) {
+      return { id: itemId, kind: 'chat', moduleId: mod.id, moduleCode: mod.code, data: chatItem };
+    }
+
+    const errItem = extras.errorSpot?.find((e) => e.id === itemId);
+    if (errItem) {
+      return { id: itemId, kind: 'errorSpot', moduleId: mod.id, moduleCode: mod.code, data: errItem };
+    }
+
+    if (extras.reading?.questions) {
+      const rq = extras.reading.questions.find((q) => q.id === itemId);
+      if (rq) {
+        return {
+          id: itemId,
+          kind: 'reading',
+          moduleId: mod.id,
+          moduleCode: mod.code,
+          data: {
+            title: extras.reading.title,
+            tag: extras.reading.tag,
+            passage: extras.reading.passage,
+            question: rq
+          }
+        };
+      }
+    }
+  }
+
+  return null;
 }
 
 export const PHRASEBOOK = [

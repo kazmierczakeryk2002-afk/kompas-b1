@@ -517,7 +517,7 @@ function openPasteImportModal(nav) {
         placeholder='Lub stuknij tutaj → wybierz „Wklej” (kod zaczyna się od {"version":1...)'
       ></textarea>
       <div id="paste-import-msg" class="feedback-strip bad hidden"></div>
-      <button id="btn-paste-apply" class="btn btn-full btn-soft" type="button">Przywróć z pola powyżej</button>
+      <button id="btn-paste-apply" class="btn btn-full btn-secondary" type="button">Przywróć z pola powyżej</button>
     </div>
   `,
     (el, close) => {

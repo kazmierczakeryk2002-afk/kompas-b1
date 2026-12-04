@@ -4,10 +4,11 @@ import {
   updateState,
   getModuleStepState,
   getModuleCompletion,
+  getWeakModuleSummary,
   getOverallProgress,
   toggleModuleStep
 } from '../engine/state.js';
-import { esc, icon } from './icons.js';
+import { esc, icon, plPlural } from './icons.js';
 
 export function renderRoadmapView(container, nav, selectedModuleId = null) {
   if (selectedModuleId) {
@@ -17,6 +18,8 @@ export function renderRoadmapView(container, nav, selectedModuleId = null) {
 
   const state = getState();
   const progress = getOverallProgress();
+  const weak = getWeakModuleSummary();
+  const weakByMod = new Map(weak.byModule.map((x) => [x.moduleId, x.count]));
 
   container.innerHTML = `
     <div class="view-enter">
@@ -30,16 +33,34 @@ export function renderRoadmapView(container, nav, selectedModuleId = null) {
               Gotowość B1 · ${progress.readinessPercent}%
             </span>
             <span class="tabular" style="font-size: 0.82rem; color: var(--ink-tertiary);">
-              ${progress.completedModules} z ${progress.totalModules} modułów
+              ${progress.completedModules} z ${progress.totalModules} na 100%
             </span>
           </div>
           <div class="progress-track">
             <div class="progress-fill ${progress.readinessPercent === 100 ? 'is-done' : ''}" style="width: ${progress.readinessPercent}%"></div>
           </div>
+          ${
+            progress.speakingBacklogCount > 0 || weak.total > 0
+              ? `
+            <div class="row-between" style="margin-top: 9px; font-size: 0.78rem;">
+              <span style="color: ${progress.speakingBacklogCount > 0 ? 'var(--orange-ink)' : 'var(--ink-tertiary)'}; font-weight: 500;">
+                ${
+                  progress.speakingBacklogCount > 0
+                    ? `${plPlural(progress.speakingBacklogCount, 'moduł czeka', 'moduły czekają', 'modułów czeka')} na głos (+30%)`
+                    : 'Mówienie na bieżąco'
+                }
+              </span>
+              <span style="color: ${weak.total > 0 ? 'var(--red)' : 'var(--ink-tertiary)'}; font-weight: 500;">
+                ${weak.total > 0 ? `${plPlural(weak.total, 'błąd', 'błędy', 'błędów')} do naprawy` : '0 błędów'}
+              </span>
+            </div>
+          `
+              : ''
+          }
         </div>
       </section>
 
-      <!-- 4 Inset Grouped Phase Lists (Zero badge clutter!) -->
+      <!-- 4 Inset Grouped Phase Lists -->
       ${PHASES.map((phase) => {
         const phaseModules = MODULES.filter((m) => m.phaseId === phase.id);
         return `
@@ -52,6 +73,7 @@ export function renderRoadmapView(container, nav, selectedModuleId = null) {
               .map((mod) => {
                 const comp = getModuleCompletion(mod.id);
                 const isCurrent = mod.id === state.activeModuleId;
+                const modWeakCount = weakByMod.get(mod.id) || 0;
 
                 let leftIndicator = `
                   <span class="tabular" style="width: 24px; text-align: center; font-size: 0.82rem; font-weight: 600; color: var(--ink-tertiary); flex-shrink: 0;">
@@ -60,8 +82,21 @@ export function renderRoadmapView(container, nav, selectedModuleId = null) {
                 `;
                 if (comp.isComplete) {
                   leftIndicator = `<span class="ios-check is-done" style="width: 22px; height: 22px;">${icon('check', 13)}</span>`;
+                } else if (comp.waitingForSpeaking) {
+                  leftIndicator = `<span class="ios-check is-warn" style="width: 22px; height: 22px;" title="Czeka na mówienie">${icon('mic', 12)}</span>`;
                 } else if (isCurrent) {
                   leftIndicator = `<span class="ios-check is-next" style="width: 22px; height: 22px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--tint);"></span></span>`;
+                }
+
+                const statusParts = [];
+                if (comp.waitingForSpeaking) {
+                  statusParts.push('<span style="color: var(--orange-ink); font-weight: 600;">Czeka na głos</span>');
+                } else if (isCurrent) {
+                  statusParts.push('<span style="color: var(--tint); font-weight: 600;">Aktualny</span>');
+                }
+                statusParts.push(esc(mod.b1Tag));
+                if (modWeakCount > 0) {
+                  statusParts.push(`<span style="color: var(--red); font-weight: 500;">${modWeakCount} do poprawy</span>`);
                 }
 
                 return `
@@ -72,11 +107,11 @@ export function renderRoadmapView(container, nav, selectedModuleId = null) {
                         ${esc(mod.title)}
                       </div>
                       <div class="row-sub">
-                        ${isCurrent ? '<span style="color: var(--tint); font-weight: 500;">Aktualny</span> · ' : ''}${esc(mod.b1Tag)}
+                        ${statusParts.join(' · ')}
                       </div>
                     </span>
                     <span class="row-trailing">
-                      <span>${comp.doneCount}/5</span>
+                      <span style="${comp.waitingForSpeaking ? 'color: var(--orange-ink); font-weight: 600;' : comp.isComplete ? 'color: var(--green-ink); font-weight: 600;' : ''}">${comp.percent}%</span>
                       <span class="chevron">${icon('chevronRight', 16)}</span>
                     </span>
                   </button>
@@ -105,6 +140,7 @@ function renderModuleDetail(container, nav, moduleId) {
 
   const workSteps = MODULE_STEPS.filter((s) => s.mode === 'work');
   const homeSteps = MODULE_STEPS.filter((s) => s.mode === 'home');
+  const barClass = comp.isComplete ? 'is-done' : comp.waitingForSpeaking ? 'is-warn' : '';
 
   container.innerHTML = `
     <div class="view-enter">
@@ -127,18 +163,24 @@ function renderModuleDetail(container, nav, moduleId) {
       <div class="group">
         <div class="group-pad">
           <div class="row-between" style="font-size: 0.82rem; color: var(--ink-tertiary); margin-bottom: 7px;">
-            <span>Postęp modułu</span>
-            <span class="tabular">${comp.doneCount}/5 (${comp.percent}%)</span>
+            <span>${comp.waitingForSpeaking ? 'Część cicha gotowa · czeka na głos' : 'Postęp modułu'}</span>
+            <span class="tabular" style="font-weight: 600; color: ${comp.isComplete ? 'var(--green-ink)' : comp.waitingForSpeaking ? 'var(--orange-ink)' : 'var(--ink-primary)'};">
+              ${comp.doneCount}/5 (${comp.percent}%)
+            </span>
           </div>
           <div class="progress-track">
-            <div class="progress-fill ${comp.isComplete ? 'is-done' : ''}" style="width: ${comp.percent}%"></div>
+            <div class="progress-fill ${barClass}" style="width: ${comp.percent}%"></div>
+          </div>
+          <div class="row-between" style="font-size: 0.75rem; color: var(--ink-tertiary); margin-top: 7px;">
+            <span>Cicho (praca): ${comp.workDoneCount}/${comp.workTotal} (do 70%)</span>
+            <span>Mówienie (dom): ${comp.speakingDone ? 'gotowe (+30%)' : 'czeka (+30%)'}</span>
           </div>
         </div>
       </div>
 
-      <!-- Work (Silent) Steps -->
+      <!-- Work (Silent — 70% weight) Steps -->
       <div class="section-header">
-        <span class="section-label">W pracy · cicho (${esc(mod.workMinutes)})</span>
+        <span class="section-label">W pracy · cicho (70% modułu)</span>
       </div>
       <section class="group">
         ${workSteps
@@ -159,6 +201,14 @@ function renderModuleDetail(container, nav, moduleId) {
             `;
           })
           .join('')}
+        <button id="btn-mod-reading" class="list-row indent-divider" type="button">
+          <span style="width: 22px; text-align: center; color: var(--tint); display: inline-flex; justify-content: center;">${icon('book', 16)}</span>
+          <span class="row-main">
+            <div class="row-title">Czytanie B1 · Cambridge PET</div>
+            <div class="row-sub">Krótki tekst egzaminacyjny + 2 pytania ze zrozumieniem</div>
+          </span>
+          <span class="chevron">${icon('chevronRight', 16)}</span>
+        </button>
         <button id="btn-mod-builder" class="list-row indent-divider" type="button">
           <span style="width: 22px; text-align: center; color: var(--tint); display: inline-flex; justify-content: center;">${icon('layers', 16)}</span>
           <span class="row-main">
@@ -169,9 +219,9 @@ function renderModuleDetail(container, nav, moduleId) {
         </button>
       </section>
 
-      <!-- Home (Audio + Speaking + B1) Steps -->
+      <!-- Home (Audio + Speaking — 30% weight) Steps -->
       <div class="section-header">
-        <span class="section-label">W domu · audio i B1 (${esc(mod.homeMinutes)})</span>
+        <span class="section-label">W domu · audio i mówienie (domyka ostatnie 30%)</span>
       </div>
       <section class="group">
         ${homeSteps
@@ -179,9 +229,9 @@ function renderModuleDetail(container, nav, moduleId) {
             const done = Boolean(steps[step.key]);
             return `
               <div class="list-row indent-divider">
-                <button class="ios-check ${done ? 'is-done' : ''}" data-toggle-step="${step.key}" type="button" aria-label="Oznacz krok ${esc(step.title)}">${icon('check', 13)}</button>
+                <button class="ios-check ${done ? 'is-done' : comp.waitingForSpeaking ? 'is-warn' : ''}" data-toggle-step="${step.key}" type="button" aria-label="Oznacz krok ${esc(step.title)}">${done ? icon('check', 13) : comp.waitingForSpeaking ? icon('mic', 12) : icon('check', 13)}</button>
                 <button class="row-main" data-run-step="${step.key}" type="button" style="text-align: left;">
-                  <div class="row-title ${done ? 'is-muted' : ''}">${esc(step.title)}</div>
+                  <div class="row-title ${done ? 'is-muted' : comp.waitingForSpeaking ? 'is-strong' : ''}">${esc(step.title)}</div>
                   <div class="row-sub">${esc(step.desc)}</div>
                 </button>
                 <button class="row-trailing" data-run-step="${step.key}" type="button">
@@ -252,12 +302,15 @@ function renderModuleDetail(container, nav, moduleId) {
       const k = btn.dataset.runStep;
       if (k === 'cheat') nav.startSession('cheat', { moduleId: mod.id });
       else if (k === 'cards') nav.startSession('srs', { moduleId: mod.id });
-      else if (k === 'drill') nav.startSession('quiz', { moduleId: mod.id });
+      else if (k === 'drill') nav.startSession('mix', { moduleId: mod.id });
       else if (k === 'speaking') nav.startSession('speaking', { moduleId: mod.id });
       else if (k === 'b1task') nav.startSession('b1task', { moduleId: mod.id });
     });
   });
 
+  container.querySelector('#btn-mod-reading')?.addEventListener('click', () => {
+    nav.startSession('reading', { moduleId: mod.id });
+  });
   container.querySelector('#btn-mod-builder')?.addEventListener('click', () => {
     nav.startSession('builder', { moduleId: mod.id });
   });

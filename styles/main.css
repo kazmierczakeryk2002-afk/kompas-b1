@@ -571,6 +571,12 @@ a.list-row:active {
   color: #FFFFFF;
 }
 
+.ios-check.is-warn {
+  background: var(--orange-soft);
+  border-color: var(--orange);
+  color: var(--orange-ink);
+}
+
 .ios-check.is-next {
   border-color: var(--tint);
   border-width: 2px;
@@ -591,6 +597,7 @@ a.list-row:active {
 .ios-glyph.blue { background: var(--tint); }
 .ios-glyph.orange { background: var(--orange); }
 .ios-glyph.green { background: var(--green); }
+.ios-glyph.red { background: var(--red); }
 .ios-glyph.charcoal { background: #48484A; }
 .ios-glyph.teal { background: #30B0C7; }
 
@@ -757,6 +764,10 @@ a.list-row:active {
   background: var(--green);
 }
 
+.progress-fill.is-warn {
+  background: var(--orange);
+}
+
 /* Subtle Inline Text Status (Replaces Pill Badge Spam) */
 .meta-dot {
   display: inline-flex;
@@ -778,6 +789,85 @@ a.list-row:active {
 .meta-dot.is-blue { color: var(--tint); }
 .meta-dot.is-green { color: var(--green-ink); }
 .meta-dot.is-orange { color: var(--orange-ink); }
+.meta-dot.is-red { color: var(--red); }
+
+/* Soft Guardrail Banner (Speaking Backlog >= 3) */
+.guardrail-box {
+  padding: 13px 15px;
+  border-radius: var(--radius-group);
+  background: var(--orange-soft);
+  border: 1px solid color-mix(in srgb, var(--orange) 34%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guardrail-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--orange-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guardrail-body {
+  font-size: 0.83rem;
+  color: var(--ink-primary);
+  line-height: 1.44;
+}
+
+/* Native iOS Messages Bubble (Mini-Czat in Trening Miks) */
+.chat-sender {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-tertiary);
+  margin-bottom: 6px;
+}
+
+.chat-bubble {
+  display: inline-block;
+  max-width: 96%;
+  padding: 11px 14px;
+  border-radius: 16px 16px 16px 5px;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--separator);
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  line-height: 1.42;
+}
+
+.chat-task-hint {
+  margin-top: 10px;
+  font-size: 0.83rem;
+  color: var(--ink-secondary);
+  line-height: 1.42;
+}
+
+/* Spot-the-Error Highlight Box */
+.error-quote {
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: var(--red-soft);
+  border: 1px solid color-mix(in srgb, var(--red) 28%, transparent);
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: var(--red);
+  line-height: 1.4;
+}
+
+/* Cambridge PET Reading Passage Box */
+.reading-passage {
+  padding: 14px 16px;
+  border-radius: var(--radius-group);
+  background: var(--bg-surface);
+  box-shadow: var(--card-ring);
+  font-size: 0.94rem;
+  color: var(--ink-primary);
+  line-height: 1.58;
+}
 
 /* 7-Day Screen Time Style Rhythm Bars */
 .rhythm-days {
