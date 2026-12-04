@@ -186,12 +186,18 @@ function renderModuleDetail(container, nav, moduleId) {
         ${workSteps
           .map((step) => {
             const done = Boolean(steps[step.key]);
+            const savedDraft = step.key === 'b1task' ? String(state.writingDrafts?.[String(mod.id)] || '').trim() : '';
+            const draftWords = savedDraft ? savedDraft.split(/\s+/).filter(Boolean).length : 0;
+            const subLine =
+              step.key === 'b1task' && draftWords > 0
+                ? `Zapisany tekst (${plPlural(draftWords, 'słowo', 'słowa', 'słów')}) · kliknij, żeby sprawdzić lub poprawić`
+                : step.desc;
             return `
               <div class="list-row indent-divider">
                 <button class="ios-check ${done ? 'is-done' : ''}" data-toggle-step="${step.key}" type="button" aria-label="Oznacz krok ${esc(step.title)}">${icon('check', 13)}</button>
                 <button class="row-main" data-run-step="${step.key}" type="button" style="text-align: left;">
                   <div class="row-title ${done ? 'is-muted' : ''}">${esc(step.title)}</div>
-                  <div class="row-sub">${esc(step.desc)}</div>
+                  <div class="row-sub">${esc(subLine)}</div>
                 </button>
                 <button class="row-trailing" data-run-step="${step.key}" type="button">
                   <span>${esc(step.duration)}</span>

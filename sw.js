@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kompas-b1-v8';
+const CACHE_NAME = 'kompas-b1-v9';
 
 const APP_ASSETS = [
   './',
@@ -18,11 +18,13 @@ const APP_ASSETS = [
   './js/engine/state.js',
   './js/engine/srs.js',
   './js/engine/audio.js',
+  './js/engine/writing-coach.js',
   './js/ui/icons.js',
   './js/ui/view-today.js',
   './js/ui/view-roadmap.js',
   './js/ui/view-practice.js',
   './js/ui/runner-mix.js',
+  './js/ui/runner-writing.js',
   './js/ui/view-library.js'
 ];
 

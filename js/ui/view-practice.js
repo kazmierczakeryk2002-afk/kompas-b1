@@ -7,13 +7,12 @@ import {
 import {
   getState,
   updateState,
-  getModuleCompletion,
   getSpeakingBacklog,
   getWeakModuleSummary,
+  getSavedWritings,
   markModuleStepDone,
   logActivity,
   setResumableSession,
-  saveWritingDraft,
   recordMistake,
   recordCorrect
 } from '../engine/state.js';
@@ -26,6 +25,7 @@ import {
   renderMixedSprintRunner,
   renderReadingRunner
 } from './runner-mix.js';
+import { renderB1TaskRunner, renderMyWritingsArchive } from './runner-writing.js';
 
 let activeTimerId = null;
 
@@ -46,12 +46,6 @@ function shuffle(arr) {
   return copy;
 }
 
-function countWords(text) {
-  const trimmed = (text || '').trim();
-  if (!trimmed) return 0;
-  return trimmed.split(/\s+/).filter(Boolean).length;
-}
-
 // ============================================================================
 // PRACTICE HUB ("Trening" Tab — Native iOS Inset Grouped List)
 // ============================================================================
@@ -62,6 +56,7 @@ export function renderPracticeHub(container, nav, filter = 'all') {
   const dueCount = getDueCount();
   const weak = getWeakModuleSummary();
   const backlog = getSpeakingBacklog();
+  const savedWritingsCount = getSavedWritings().length;
 
   const weakTopText =
     weak.total > 0
@@ -108,9 +103,19 @@ export function renderPracticeHub(container, nav, filter = 'all') {
       glyph: 'edit',
       color: 'charcoal',
       title: `Pisanie i Maile B1 (${activeMod.code})`,
-      sub: 'Ciche pisanie na telefonie · autozapis szkicu i wzorzec',
+      sub: 'Ciche pisanie · Trener B1, poprawki i prompt AI',
       meta: '6 min',
       action: () => nav.startSession('b1task', { moduleId: activeMod.id })
+    },
+    {
+      id: 'writings',
+      mode: 'work',
+      glyph: 'book',
+      color: 'charcoal',
+      title: 'Moje teksty B1',
+      sub: 'Wróć do napisanych maili i zadań, popraw lub sprawdź w AI',
+      meta: `${savedWritingsCount}/12`,
+      action: () => nav.startSession('writings', {})
     },
     {
       id: 'sprint',
@@ -294,7 +299,8 @@ export function renderPracticeSession(container, nav, type, params = {}) {
   if (type === 'builder') return renderBuilderRunner(container, nav, mod, params);
   if (type === 'shadowing') return renderShadowingRunner(container, nav, mod);
   if (type === 'speaking') return renderSpeakingRunner(container, nav, mod);
-  if (type === 'b1task') return renderB1TaskRunner(container, nav, mod);
+  if (type === 'b1task') return renderB1TaskRunner(container, nav, mod, params);
+  if (type === 'writings') return renderMyWritingsArchive(container, nav);
   if (type === 'mock') return renderMockExamRunner(container, nav);
 
   renderPracticeHub(container, nav);
@@ -1413,163 +1419,7 @@ function renderSpeakingRunner(container, nav, mod) {
   draw();
 }
 
-// ============================================================================
-// 8. B1 WRITING / EMAIL LAB
-// ============================================================================
-function renderB1TaskRunner(container, nav, mod) {
-  const task = mod.b1Task;
-  let draft = getState().writingDrafts[String(mod.id)] || '';
-  let showModel = false;
-  const checked = new Set();
-
-  function getWordStatus(words) {
-    if (!task.wordTarget) return `${words} słów`;
-    const { min, max } = task.wordTarget;
-    if (words >= min && words <= max) return `${words} słów · w celu`;
-    return `${words} / ${min}–${max} słów`;
-  }
-
-  function inRange(words) {
-    return task.wordTarget && words >= task.wordTarget.min && words <= task.wordTarget.max;
-  }
-
-  function draw() {
-    const words = countWords(draft);
-
-    container.innerHTML = `
-      <div class="view-enter">
-        <div class="back-bar">
-          <button id="btn-exit" class="back-btn" type="button">${icon('chevronLeft', 20)} Wróć</button>
-          <span class="session-counter">${esc(mod.code)} · Zadanie B1</span>
-        </div>
-
-        <h1 class="large-title" style="font-size: 1.38rem; margin-bottom: 10px;">${esc(task.title)}</h1>
-
-        <div class="group group-pad">
-          <div style="font-size: 0.76rem; font-weight: 600; color: var(--tint); margin-bottom: 6px;">${esc(task.badge)}</div>
-          <p style="font-size: 0.88rem; color: var(--ink-secondary); white-space: pre-line; line-height: 1.5;">
-            ${esc(task.instructions)}
-          </p>
-        </div>
-
-        <div class="section-header">
-          <label for="b1-writing-input" class="section-label">Twoja odpowiedź</label>
-          <span id="word-count-badge" class="tabular" style="font-size: 0.78rem; font-weight: 500; color: ${inRange(words) ? 'var(--green-ink)' : 'var(--ink-tertiary)'};">
-            ${esc(getWordStatus(words))}
-          </span>
-        </div>
-
-        <textarea
-          id="b1-writing-input"
-          class="writing-area"
-          placeholder="Napisz odpowiedź po angielsku..."
-        >${esc(draft)}</textarea>
-
-        <div class="section-header">
-          <span class="section-label">Check-lista B1</span>
-        </div>
-        <div class="group">
-          ${task.checklist
-            .map(
-              (item, i) => `
-            <label class="check-row">
-              <input type="checkbox" data-t-check="${i}" ${checked.has(i) ? 'checked' : ''} />
-              <span>${esc(item)}</span>
-            </label>
-          `
-            )
-            .join('')}
-        </div>
-
-        <div class="section-header">
-          <span class="section-label">Wzorzec B1</span>
-          <button id="btn-toggle-sample" class="section-action" type="button">${showModel ? 'Ukryj' : 'Porównaj'}</button>
-        </div>
-
-        ${
-          showModel
-            ? `
-          <div class="group group-pad stack-sm">
-            <p style="font-size: 0.92rem; white-space: pre-line; line-height: 1.56; color: var(--ink-primary);">
-              ${esc(task.modelAnswer)}
-            </p>
-            <div>
-              <button
-                id="btn-listen-sample"
-                class="btn btn-sm btn-tinted"
-                data-speak-id="b1task-model-${mod.id}"
-                data-speak-idle-label="Odsłuchaj wzór"
-                type="button"
-              >
-                ${icon('volume', 15)} <span data-speak-label>Odsłuchaj wzór</span>
-              </button>
-            </div>
-          </div>
-        `
-            : ''
-        }
-
-        <div style="margin-top: 18px;">
-          <button id="btn-complete-b1task" class="btn btn-full btn-primary" type="button">
-            Zalicz zadanie B1
-          </button>
-        </div>
-      </div>
-    `;
-
-    container.querySelector('#btn-exit')?.addEventListener('click', () => {
-      stopSpeaking();
-      nav.goBack();
-    });
-
-    const area = container.querySelector('#b1-writing-input');
-    const badge = container.querySelector('#word-count-badge');
-    area?.addEventListener('input', () => {
-      draft = area.value;
-      saveWritingDraft(mod.id, draft);
-      const w = countWords(draft);
-      if (badge) {
-        badge.textContent = getWordStatus(w);
-        badge.style.color = inRange(w) ? 'var(--green-ink)' : 'var(--ink-tertiary)';
-      }
-    });
-
-    container.querySelectorAll('[data-t-check]').forEach((cb) => {
-      cb.addEventListener('change', () => {
-        const idx = Number(cb.dataset.tCheck);
-        if (cb.checked) checked.add(idx);
-        else checked.delete(idx);
-      });
-    });
-
-    container.querySelector('#btn-toggle-sample')?.addEventListener('click', () => {
-      showModel = !showModel;
-      draw();
-    });
-
-    container.querySelector('#btn-listen-sample')?.addEventListener('click', () => {
-      speakText(task.modelAnswer, {
-        id: `b1task-model-${mod.id}`,
-        rate: getState().voiceRate || 0.9,
-        onError: (msg) => nav.toast(msg)
-      });
-    });
-
-    container.querySelector('#btn-complete-b1task')?.addEventListener('click', () => {
-      stopSpeaking();
-      markModuleStepDone(mod.id, 'b1task', `Zadanie B1 · ${mod.code}`, 6);
-      const comp = getModuleCompletion(mod.id);
-      if (comp.waitingForSpeaking) {
-        nav.toast(`Cicha część ${mod.code} gotowa! Mówienie czeka w domu`);
-      } else {
-        nav.toast(`Zadanie B1 (${mod.code}) zaliczone`);
-      }
-      nav.goTab('today');
-    });
-  }
-
-  draw();
-}
+// (B1 Writing Lab & Moje teksty archive live in ./runner-writing.js)
 
 // ============================================================================
 // 9. B1 CHECKPOINT MOCK EXAM

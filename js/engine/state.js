@@ -23,6 +23,7 @@ export function createDefaultState() {
     activityByDay: {}, // { "YYYY-MM-DD": { minutes: number, sessions: number } }
     recentWins: [], // [{ text, ts, moduleId }]
     writingDrafts: {}, // { "1": "..." }
+    writingMeta: {}, // { "1": { updatedAt, wordCount, completedAt } }
     resumableSession: null, // { type, moduleId, label, progressText, data, updatedAt }
     mockBestScore: null,
     totalMinutes: 0,
@@ -45,6 +46,10 @@ function loadState() {
       mistakes:
         parsed.mistakes && typeof parsed.mistakes === 'object' && !Array.isArray(parsed.mistakes)
           ? parsed.mistakes
+          : {},
+      writingMeta:
+        parsed.writingMeta && typeof parsed.writingMeta === 'object' && !Array.isArray(parsed.writingMeta)
+          ? parsed.writingMeta
           : {}
     };
   } catch {
@@ -139,6 +144,18 @@ export function markModuleStepDone(moduleId, stepKey, winLabel, minutes = 3) {
   const prev = getModuleStepState(moduleId);
   const wasDone = Boolean(prev[stepKey]);
 
+  const nextWritingMeta =
+    stepKey === 'b1task'
+      ? {
+          ...(state.writingMeta || {}),
+          [key]: {
+            ...(state.writingMeta?.[key] || {}),
+            completedAt: Date.now(),
+            updatedAt: Date.now()
+          }
+        }
+      : state.writingMeta || {};
+
   state = {
     ...state,
     moduleSteps: {
@@ -147,7 +164,8 @@ export function markModuleStepDone(moduleId, stepKey, winLabel, minutes = 3) {
         ...prev,
         [stepKey]: true
       }
-    }
+    },
+    writingMeta: nextWritingMeta
   };
 
   // Auto-advance activeModuleId:
@@ -241,14 +259,48 @@ export function setResumableSession(session) {
 }
 
 export function saveWritingDraft(moduleId, text) {
+  const key = String(moduleId);
+  const trimmed = String(text || '').trim();
+  const wordCount = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+  const prevMeta = state.writingMeta?.[key] || {};
   state = {
     ...state,
     writingDrafts: {
       ...state.writingDrafts,
-      [String(moduleId)]: text
+      [key]: text
+    },
+    writingMeta: {
+      ...(state.writingMeta || {}),
+      [key]: {
+        ...prevMeta,
+        wordCount,
+        updatedAt: Date.now()
+      }
     }
   };
   saveState();
+}
+
+export function getSavedWritings() {
+  const list = [];
+  for (const mod of MODULES) {
+    const key = String(mod.id);
+    const text = String(state.writingDrafts?.[key] || '').trim();
+    const done = Boolean(getModuleStepState(mod.id).b1task);
+    if (!text && !done) continue;
+    const meta = state.writingMeta?.[key] || {};
+    const wordCount = text ? text.split(/\s+/).filter(Boolean).length : 0;
+    list.push({
+      module: mod,
+      text,
+      wordCount,
+      done,
+      updatedAt: meta.updatedAt || meta.completedAt || 0,
+      completedAt: meta.completedAt || 0
+    });
+  }
+  list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || a.module.id - b.module.id);
+  return list;
 }
 
 export function getOverallProgress() {
@@ -549,6 +601,10 @@ export function importStateJson(rawJson) {
       parsed.writingDrafts && typeof parsed.writingDrafts === 'object' && !Array.isArray(parsed.writingDrafts)
         ? parsed.writingDrafts
         : defaults.writingDrafts,
+    writingMeta:
+      parsed.writingMeta && typeof parsed.writingMeta === 'object' && !Array.isArray(parsed.writingMeta)
+        ? parsed.writingMeta
+        : defaults.writingMeta,
     recentWins: Array.isArray(parsed.recentWins) ? parsed.recentWins : defaults.recentWins,
     resumableSession:
       parsed.resumableSession && typeof parsed.resumableSession === 'object' && !Array.isArray(parsed.resumableSession)

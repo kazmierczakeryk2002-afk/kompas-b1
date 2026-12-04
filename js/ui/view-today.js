@@ -6,6 +6,7 @@ import {
   getModuleCompletion,
   getSpeakingBacklog,
   getWeakModuleSummary,
+  getSavedWritings,
   getOverallProgress,
   getLast7DaysRhythm,
   getRecommendedAction,
@@ -34,6 +35,7 @@ export function renderTodayView(container, nav) {
   const dueCount = getDueCount();
   const backlog = getSpeakingBacklog();
   const weak = getWeakModuleSummary();
+  const savedWritingsCount = getSavedWritings().length;
   const rhythm = getLast7DaysRhythm();
   const maxDayMin = Math.max(15, ...rhythm.map((d) => d.minutes));
   const todayMin = rhythm[rhythm.length - 1]?.minutes || 0;
@@ -280,6 +282,23 @@ export function renderTodayView(container, nav) {
         </button>
       </div>
 
+      ${
+        savedWritingsCount > 0
+          ? `
+        <div class="group" style="margin-top: 10px;">
+          <button id="btn-today-writings" class="list-row" type="button">
+            <span class="ios-glyph charcoal">${icon('edit', 15)}</span>
+            <span class="row-main">
+              <div class="row-title">Moje teksty B1 (${savedWritingsCount})</div>
+              <div class="row-sub">Wróć do napisanych maili, sprawdź wskazówki lub popraw</div>
+            </span>
+            <span class="chevron">${icon('chevronRight', 16)}</span>
+          </button>
+        </div>
+      `
+          : ''
+      }
+
       <!-- 7-Day Activity & Completed Wins -->
       <div class="section-header">
         <span class="section-label">Ostatnie 7 dni</span>
@@ -405,6 +424,7 @@ export function renderTodayView(container, nav) {
   container.querySelector('#btn-change-module')?.addEventListener('click', () => nav.goTab('roadmap'));
   container.querySelector('#tile-srs')?.addEventListener('click', () => nav.startSession('srs', { queueMode: 'due' }));
   container.querySelector('#tile-readiness')?.addEventListener('click', () => nav.goTab('roadmap'));
+  container.querySelector('#btn-today-writings')?.addEventListener('click', () => nav.startSession('writings', {}));
 
   container.querySelector('#btn-dismiss-install')?.addEventListener('click', () => {
     updateState({ installDismissed: true });
