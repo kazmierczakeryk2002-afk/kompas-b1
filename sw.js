@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kompas-b1-v11';
+const CACHE_NAME = 'kompas-b1-v12';
 
 const APP_ASSETS = [
   './',

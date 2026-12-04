@@ -9,6 +9,7 @@ import {
 import { speakText, stopSpeaking } from '../engine/audio.js';
 import {
   getGeminiApiKey,
+  getGeminiModelName,
   setGeminiApiKey,
   clearGeminiApiKey,
   hasGeminiApiKey,
@@ -347,7 +348,9 @@ function renderSettingsSection(root, nav, state) {
           <div class="row-sub">
             ${
               hasGeminiApiKey()
-                ? `<span class="meta-dot is-green">Aktywny (${esc(maskGeminiKey())})</span>`
+                ? `<span class="meta-dot is-green">Aktywny${
+                    getGeminiModelName() ? ` · ${esc(getGeminiModelName())}` : ''
+                  } (${esc(maskGeminiKey())})</span>`
                 : 'Darmowy klucz z Google AI Studio — sprawdza sens, czasy i błędy jak egzaminator PET'
             }
           </div>
@@ -705,9 +708,9 @@ export function openGeminiSetupModal(nav, onChanged = null) {
         saveBtn.textContent = 'Zapisz i przetestuj klucz';
 
         if (res.ok) {
-          setGeminiApiKey(val);
+          setGeminiApiKey(val, res.model);
           close();
-          nav.toast('Egzaminator AI (Gemini) aktywny!');
+          nav.toast(res.model ? `Egzaminator AI aktywny (${res.model})!` : 'Egzaminator AI (Gemini) aktywny!');
           if (typeof onChanged === 'function') onChanged();
         } else {
           showMsg(res.error || 'Nie udało się zweryfikować klucza.', false);
