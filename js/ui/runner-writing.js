@@ -9,6 +9,7 @@ import {
   getSavedWritings,
   formatRelativeTime
 } from '../engine/state.js';
+import { hasGeminiApiKey } from '../engine/gemini.js';
 import {
   PASS_THRESHOLD,
   countWritingWords,
@@ -16,6 +17,7 @@ import {
   buildAiReviewPrompt
 } from '../engine/writing-coach.js';
 import { speakText, stopSpeaking } from '../engine/audio.js';
+import { openGeminiSetupModal } from './view-library.js';
 import { esc, icon, plPlural } from './icons.js';
 
 function openPromptCopyFallbackModal(nav, promptText) {
@@ -66,7 +68,7 @@ function openPromptCopyFallbackModal(nav, promptText) {
 }
 
 // ============================================================================
-// B1 WRITING LAB (Real 70/100 Pass Gate — Auto-Passes ONLY when text qualifies!)
+// B1 WRITING LAB (Real Gemini AI B1 Examiner + Offline/LT Fallback, 70/100 Pass)
 // ============================================================================
 export function renderB1TaskRunner(container, nav, mod, params = {}) {
   const task = mod.b1Task;
@@ -77,6 +79,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
       ? 'review'
       : 'edit';
   let showModel = false;
+  let showImproved = true;
   let isChecking = false;
   let lastEvaluation = null;
   let justPassedNow = false;
@@ -104,11 +107,14 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
       return;
     }
 
+    const aiActive = hasGeminiApiKey();
     isChecking = true;
     const btn = container.querySelector('#btn-evaluate-writing');
     if (btn) {
       btn.disabled = true;
-      btn.textContent = 'Sprawdzam tekst i gramatykę...';
+      btn.textContent = aiActive
+        ? 'Egzaminator AI sprawdza sens i gramatykę...'
+        : 'Sprawdzam tekst i gramatykę...';
     }
 
     const res = await evaluateWriting(mod, draft, {
@@ -145,6 +151,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
     const words = countWritingWords(draft);
     const savedCount = getSavedWritings().length;
     const prevMeta = getState().writingMeta?.[String(mod.id)];
+    const aiActive = hasGeminiApiKey();
 
     container.innerHTML = `
       <div class="view-enter">
@@ -178,7 +185,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
         >${esc(draft)}</textarea>
 
         <div class="section-header">
-          <span class="section-label">Na co patrzy sprawdzacz B1</span>
+          <span class="section-label">Na co patrzy egzaminator B1</span>
         </div>
         <div class="group">
           ${task.checklist
@@ -221,13 +228,32 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
 
         <div class="stack-xs" style="margin-top: 18px;">
           <button id="btn-evaluate-writing" class="btn btn-full btn-primary" type="button">
-            Sprawdź i oceń (próg B1: ${PASS_THRESHOLD}/100)
-          </button>
-          <p style="font-size: 0.78rem; color: var(--ink-tertiary); text-align: center; margin-top: 2px; line-height: 1.4;">
-            Zadanie zalicza się automatycznie po przekroczeniu progu ${PASS_THRESHOLD}/100 pkt (język, gramatyka, długość i cel modułu).${
-              typeof prevMeta?.lastScore === 'number' ? ` Ostatni wynik: ${prevMeta.lastScore}/100.` : ''
+            ${
+              aiActive
+                ? `Sprawdź z Egzaminatorem AI (próg B1: ${PASS_THRESHOLD}/100)`
+                : `Sprawdź i oceń (próg B1: ${PASS_THRESHOLD}/100)`
             }
-          </p>
+          </button>
+          ${
+            aiActive
+              ? `
+            <p style="font-size: 0.78rem; color: var(--green-ink); text-align: center; margin-top: 2px; font-weight: 500;">
+              Egzaminator AI (Gemini) aktywny — sprawdzi sens, czasy, literówki i naturalność.${
+                typeof prevMeta?.lastScore === 'number' ? ` Ostatni wynik: ${prevMeta.lastScore}/100.` : ''
+              }
+            </p>
+          `
+              : `
+            <button id="btn-enable-gemini" class="btn btn-full btn-tinted" type="button">
+              Włącz Egzaminatora AI (darmowy klucz Gemini)
+            </button>
+            <p style="font-size: 0.77rem; color: var(--ink-tertiary); text-align: center; margin-top: 2px; line-height: 1.4;">
+              Bez klucza działa sprawdzacz podstawowy (długość + literówki + kalki). Z darmowym kluczem Gemini AI sprawdza prawdziwy sens każdego zdania.${
+                typeof prevMeta?.lastScore === 'number' ? ` Ostatni wynik: ${prevMeta.lastScore}/100.` : ''
+              }
+            </p>
+          `
+          }
         </div>
       </div>
     `;
@@ -275,6 +301,11 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
       });
     });
 
+    container.querySelector('#btn-enable-gemini')?.addEventListener('click', () => {
+      saveWritingDraft(mod.id, draft);
+      openGeminiSetupModal(nav, () => drawEdit());
+    });
+
     container.querySelector('#btn-evaluate-writing')?.addEventListener('click', () => {
       runEvaluation({ allowAutoPass: true });
     });
@@ -282,7 +313,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
 
   function drawReview() {
     if (!lastEvaluation) {
-      // Opened directly in review mode (e.g. from Moje teksty B1) — show crisp loading state & evaluate automatically
+      const aiActive = hasGeminiApiKey();
       container.innerHTML = `
         <div class="view-enter">
           <div class="back-bar">
@@ -290,7 +321,9 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
             <span class="session-counter">${esc(mod.code)} · Przegląd</span>
           </div>
           <div class="group group-pad" style="text-align: center; padding: 28px 16px;">
-            <p style="font-size: 0.92rem; color: var(--ink-secondary);">Sprawdzam Twój zapisany tekst i gramatykę...</p>
+            <p style="font-size: 0.92rem; color: var(--ink-secondary);">
+              ${aiActive ? 'Egzaminator AI (Gemini) ocenia Twój zapisany tekst...' : 'Sprawdzam Twój zapisany tekst i gramatykę...'}
+            </p>
           </div>
         </div>
       `;
@@ -303,6 +336,14 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
     const comp = getModuleCompletion(mod.id);
     const savedCount = getSavedWritings().length;
     const rubricList = Object.values(ev.rubric || {});
+    const aiActive = hasGeminiApiKey();
+
+    let engineFootText = 'Sprawdzono w trybie offline (lokalny Trener B1 + weryfikacja języka angielskiego).';
+    if (ev.usedAiExaminer) {
+      engineFootText = `Ocena Egzaminatora AI (${ev.aiModel || 'Gemini'}) wg kryteriów Cambridge B1 Preliminary.`;
+    } else if (ev.usedOnlineChecker) {
+      engineFootText = 'Sprawdzono trybem podstawowym (LanguageTool + lokalny Trener B1).';
+    }
 
     container.innerHTML = `
       <div class="view-enter">
@@ -310,6 +351,16 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
           <button id="btn-back-to-edit" class="back-btn" type="button">${icon('chevronLeft', 20)} Popraw tekst</button>
           <span class="session-counter">${esc(mod.code)} · Wynik B1</span>
         </div>
+
+        ${
+          ev.aiFallbackNotice
+            ? `
+          <div class="feedback-strip bad" style="margin-bottom: 10px;">
+            <strong>Egzaminator AI niedostępny:</strong> ${esc(ev.aiFallbackNotice)}
+          </div>
+        `
+            : ''
+        }
 
         <!-- Score & Real Pass Gate Card -->
         <section class="group group-pad" id="writing-score-card">
@@ -324,6 +375,12 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
             </div>
             <div class="score-big ${ev.passed ? 'is-pass' : 'is-fail'}">${ev.score}<span style="font-size: 0.95rem; font-weight: 500; opacity: 0.72;">/100</span></div>
           </div>
+
+          ${
+            ev.summaryPl
+              ? `<p style="font-size: 0.87rem; color: var(--ink-secondary); margin-top: 10px; line-height: 1.46;">${esc(ev.summaryPl)}</p>`
+              : ''
+          }
 
           <div class="rubric-grid">
             ${rubricList
@@ -346,11 +403,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
           </div>
 
           <p style="font-size: 0.74rem; color: var(--ink-tertiary); margin-top: 10px; line-height: 1.38;">
-            ${
-              ev.usedOnlineChecker
-                ? 'Sprawdzono: korektor pisowni i gramatyki (LanguageTool) + lokalny Trener B1.'
-                : 'Sprawdzono w trybie offline (lokalny Trener B1 + weryfikacja języka angielskiego).'
-            }
+            ${esc(engineFootText)}
             ${
               ev.passed && comp.waitingForSpeaking
                 ? ` Część cicha ${mod.code} gotowa (70%) — mówienie czeka w domu.`
@@ -414,6 +467,38 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
           </div>
         </div>
 
+        <!-- Personalized B1 Rewrite from Gemini AI! -->
+        ${
+          ev.improvedVersion
+            ? `
+          <div class="section-header">
+            <span class="section-label">Twoja historia w naturalnym angielskim B1</span>
+            <button id="btn-toggle-improved" class="section-action" type="button">${showImproved ? 'Ukryj' : 'Pokaż'}</button>
+          </div>
+          ${
+            showImproved
+              ? `
+            <div class="group group-pad stack-sm" id="ai-improved-card">
+              <p style="font-size: 0.95rem; white-space: pre-line; line-height: 1.58; color: var(--ink-primary);">${esc(ev.improvedVersion)}</p>
+              <div class="row-gap" style="margin-top: 4px;">
+                <button
+                  id="btn-speak-improved"
+                  class="btn btn-sm btn-tinted"
+                  data-speak-id="b1task-improved-${mod.id}"
+                  data-speak-idle-label="Odsłuchaj wersję B1"
+                  type="button"
+                >
+                  ${icon('volume', 15)} <span data-speak-label>Odsłuchaj wersję B1</span>
+                </button>
+              </div>
+            </div>
+          `
+              : ''
+          }
+        `
+            : ''
+        }
+
         <!-- Positive-First Strengths -->
         ${
           ev.strengths.length
@@ -439,16 +524,16 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
             : ''
         }
 
-        <!-- Optional bonus tips if already passed with room to improve -->
+        <!-- Corrections if already passed (room to polish from 75 -> 95) -->
         ${
           ev.passed && ev.issues.length
             ? `
           <div class="section-header">
-            <span class="section-label">Jak podbić wynik jeszcze wyżej</span>
+            <span class="section-label">Poprawki, żeby podbić wynik jeszcze wyżej</span>
           </div>
           <div class="group">
             ${ev.issues
-              .slice(0, 3)
+              .slice(0, 5)
               .map(
                 (iss) => `
               <div class="list-row" style="align-items: flex-start;">
@@ -475,16 +560,30 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
             : ''
         }
 
-        <!-- 1-Tap Deep AI Examiner Prompt Copy -->
+        <!-- Enable Gemini AI CTA (when not yet configured) OR Copy Prompt fallback -->
         <div class="section-header">
-          <span class="section-label">Głębsza korekta stylu (opcjonalnie)</span>
+          <span class="section-label">${aiActive ? 'Dodatkowe opcje' : 'Sprawdzanie sensu przez AI'}</span>
         </div>
         <div class="group">
+          ${
+            !aiActive
+              ? `
+            <button id="btn-review-enable-gemini" class="list-row" type="button">
+              <span class="ios-glyph blue">${icon('award', 16)}</span>
+              <span class="row-main">
+                <div class="row-title is-strong" style="color: var(--tint);">Włącz Egzaminatora AI (darmowy klucz Gemini)</div>
+                <div class="row-sub">Wyłapuje błędy sensu (jak „hanging up” vs „hanging out”) i przepisuje Twój tekst na B1</div>
+              </span>
+              <span class="chevron">${icon('chevronRight', 16)}</span>
+            </button>
+          `
+              : ''
+          }
           <button id="btn-copy-ai-prompt" class="list-row" type="button">
-            <span class="ios-glyph blue">${icon('copy', 16)}</span>
+            <span class="ios-glyph charcoal">${icon('copy', 16)}</span>
             <span class="row-main">
-              <div class="row-title is-strong" style="color: var(--tint);">Sprawdź głębiej w AI (ChatGPT / Gemini)</div>
-              <div class="row-sub">Kopiuje Twój tekst + gotowy prompt egzaminatora Cambridge B1</div>
+              <div class="row-title">Kopiuj tekst + prompt do ChatGPT / Gemini</div>
+              <div class="row-sub">Jeśli chcesz omówić tekst dalej na czacie</div>
             </span>
             <span class="chevron">${icon('chevronRight', 16)}</span>
           </button>
@@ -492,7 +591,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
 
         <!-- Model Answer Comparison -->
         <div class="section-header">
-          <span class="section-label">Wzorzec B1 do porównania</span>
+          <span class="section-label">Wzorzec B1 z modułu</span>
           <button id="btn-toggle-sample" class="section-action" type="button">${showModel ? 'Ukryj' : 'Pokaż wzór'}</button>
         </div>
         ${
@@ -558,6 +657,29 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
         id: `b1task-own-${mod.id}`,
         rate: getState().voiceRate || 0.9,
         onError: (msg) => nav.toast(msg)
+      });
+    });
+
+    container.querySelector('#btn-toggle-improved')?.addEventListener('click', () => {
+      showImproved = !showImproved;
+      drawReview();
+    });
+
+    container.querySelector('#btn-speak-improved')?.addEventListener('click', () => {
+      if (ev.improvedVersion) {
+        speakText(ev.improvedVersion, {
+          id: `b1task-improved-${mod.id}`,
+          rate: getState().voiceRate || 0.9,
+          onError: (msg) => nav.toast(msg)
+        });
+      }
+    });
+
+    container.querySelector('#btn-review-enable-gemini')?.addEventListener('click', () => {
+      openGeminiSetupModal(nav, () => {
+        // Immediately re-evaluate with the newly connected Gemini AI examiner!
+        lastEvaluation = null;
+        drawReview();
       });
     });
 

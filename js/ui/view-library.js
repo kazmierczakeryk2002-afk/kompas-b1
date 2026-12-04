@@ -7,6 +7,14 @@ import {
   resetAllProgress
 } from '../engine/state.js';
 import { speakText, stopSpeaking } from '../engine/audio.js';
+import {
+  getGeminiApiKey,
+  setGeminiApiKey,
+  clearGeminiApiKey,
+  hasGeminiApiKey,
+  maskGeminiKey,
+  testGeminiConnection
+} from '../engine/gemini.js';
 import { esc, icon } from './icons.js';
 
 export function renderLibraryView(container, nav, subTab = 'grammar', searchQuery = '', resFilter = 'all') {
@@ -326,6 +334,31 @@ function renderSettingsSection(root, nav, state) {
       </button>
     </div>
 
+    <!-- iOS Settings Style: AI Examiner (BYOK Gemini) -->
+    <div class="section-header">
+      <span class="section-label">Egzaminator AI (pisanie B1)</span>
+    </div>
+    <div class="group">
+      <button id="btn-settings-gemini" class="list-row" type="button">
+        <div class="row-main">
+          <div class="row-title" style="color: var(--tint);">
+            ${hasGeminiApiKey() ? 'Zarządzaj kluczem Google Gemini' : 'Włącz Egzaminatora AI (klucz Gemini)'}
+          </div>
+          <div class="row-sub">
+            ${
+              hasGeminiApiKey()
+                ? `<span class="meta-dot is-green">Aktywny (${esc(maskGeminiKey())})</span>`
+                : 'Darmowy klucz z Google AI Studio — sprawdza sens, czasy i błędy jak egzaminator PET'
+            }
+          </div>
+        </div>
+        <span class="chevron">${icon('chevronRight', 16)}</span>
+      </button>
+    </div>
+    <p class="section-footer">
+      Klucz API zapisuje się wyłącznie lokalnie na Twoim telefonie i nigdy nie trafia do kopii zapasowych JSON. Bez klucza działa sprawdzacz zapasowy.
+    </p>
+
     <!-- iOS Settings Style: Backup & Safari Transfer -->
     <div class="section-header">
       <span class="section-label">Kopia zapasowa i przenoszenie</span>
@@ -399,6 +432,10 @@ function renderSettingsSection(root, nav, state) {
   });
 
   root.querySelector('#btn-settings-install')?.addEventListener('click', () => nav.openInstallGuide());
+
+  root.querySelector('#btn-settings-gemini')?.addEventListener('click', () => {
+    openGeminiSetupModal(nav, () => renderSettingsSection(root, nav, getState()));
+  });
 
   root.querySelector('#btn-export-download')?.addEventListener('click', () => {
     const blob = new Blob([exportStateJson(false)], { type: 'application/json' });
@@ -561,6 +598,127 @@ function openPasteImportModal(nav) {
 
       el.querySelector('#btn-paste-apply')?.addEventListener('click', () => {
         tryRestore(input?.value || '');
+      });
+    }
+  );
+}
+
+export function openGeminiSetupModal(nav, onChanged = null) {
+  const existing = getGeminiApiKey();
+
+  nav.openModal(
+    `
+    <div class="modal-sheet stack-md" role="dialog" aria-modal="true" aria-labelledby="gemini-setup-title">
+      <div class="row-between" style="padding: 0 4px;">
+        <h2 id="gemini-setup-title" style="font-size: 1.06rem; font-weight: 600;">Egzaminator AI (Gemini)</h2>
+        <button id="modal-close-x" class="btn-plain" type="button">Zamknij</button>
+      </div>
+
+      <div class="group">
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">1. Otwórz Google AI Studio (0 zł)</div>
+            <div class="row-sub">Zaloguj się kontem Google i kliknij „Create API key”.</div>
+          </div>
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm btn-tinted"
+            style="text-decoration: none;"
+          >Otwórz ${icon('external', 13)}</a>
+        </div>
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">2. Wklej klucz poniżej</div>
+            <div class="row-sub">Klucz zapisuje się wyłącznie lokalnie na Twoim iPhonie (nigdy nie trafia do kopii JSON).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack-xs">
+        <div class="row-between" style="padding: 0 4px;">
+          <label for="gemini-key-input" style="font-size: 0.78rem; font-weight: 600; color: var(--ink-tertiary); text-transform: uppercase;">
+            Twój klucz API Gemini
+          </label>
+          <button id="btn-toggle-key-vis" class="btn-plain" style="min-height: 26px; font-size: 0.8rem;" type="button">Pokaż</button>
+        </div>
+        <input
+          id="gemini-key-input"
+          type="password"
+          class="ios-search"
+          style="height: 44px; background: var(--bg-surface); box-shadow: var(--card-ring);"
+          placeholder="Wklej klucz z Google AI Studio..."
+          value="${esc(existing)}"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </div>
+
+      <div id="gemini-setup-msg" class="feedback-strip hidden"></div>
+
+      <div class="stack-xs">
+        <button id="btn-save-gemini" class="btn btn-full btn-primary" type="button">
+          Zapisz i przetestuj klucz
+        </button>
+        ${
+          existing
+            ? `<button id="btn-clear-gemini" class="btn btn-full btn-plain" style="color: var(--red);" type="button">Usuń klucz z tego telefonu</button>`
+            : ''
+        }
+      </div>
+    </div>
+  `,
+    (el, close) => {
+      const input = el.querySelector('#gemini-key-input');
+      const msgEl = el.querySelector('#gemini-setup-msg');
+      const saveBtn = el.querySelector('#btn-save-gemini');
+      const toggleBtn = el.querySelector('#btn-toggle-key-vis');
+
+      function showMsg(text, ok = false) {
+        if (!msgEl) return;
+        msgEl.textContent = text;
+        msgEl.classList.remove('hidden', 'ok', 'bad');
+        msgEl.classList.add(ok ? 'ok' : 'bad');
+      }
+
+      el.querySelector('#modal-close-x')?.addEventListener('click', close);
+
+      toggleBtn?.addEventListener('click', () => {
+        if (!input) return;
+        const isPw = input.type === 'password';
+        input.type = isPw ? 'text' : 'password';
+        toggleBtn.textContent = isPw ? 'Ukryj' : 'Pokaż';
+      });
+
+      saveBtn?.addEventListener('click', async () => {
+        const val = String(input?.value || '').trim();
+        if (val.length < 10) {
+          showMsg('Wklej pełny klucz API z Google AI Studio (bez spacji).', false);
+          return;
+        }
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Testuję połączenie z Gemini...';
+        const res = await testGeminiConnection(val);
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Zapisz i przetestuj klucz';
+
+        if (res.ok) {
+          setGeminiApiKey(val);
+          close();
+          nav.toast('Egzaminator AI (Gemini) aktywny!');
+          if (typeof onChanged === 'function') onChanged();
+        } else {
+          showMsg(res.error || 'Nie udało się zweryfikować klucza.', false);
+        }
+      });
+
+      el.querySelector('#btn-clear-gemini')?.addEventListener('click', () => {
+        clearGeminiApiKey();
+        close();
+        nav.toast('Usunięto klucz Gemini z telefonu');
+        if (typeof onChanged === 'function') onChanged();
       });
     }
   );

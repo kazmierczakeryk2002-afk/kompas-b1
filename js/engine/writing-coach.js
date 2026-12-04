@@ -1,9 +1,8 @@
 // Silnik Oceny Pisania B1 (Realny próg zdania 70/100 jak w Cambridge B1 Preliminary)
-// Łączy:
-// 1) Weryfikację języka angielskiego (odrzuca bełkot, polski tekst i spam powtórzeń — działa też 100% offline)
-// 2) Opcjonalną korektę pisowni i gramatyki online przez darmowe API LanguageTool (z 3.5s timeoutem i płynnym fallbackiem offline)
-// 3) Sprawdzanie realizacji celów konkretnego modułu 1–12, długości B1, spójności i 17 pewnych polskich kalek
-// 4) Generator 1-klik promptu egzaminatora Cambridge PET do ChatGPT / Gemini
+// 1) Jeśli użytkownik wpisał swój darmowy klucz Gemini API -> pełna ocena sensu, czasów i stylu przez AI
+// 2) Bez klucza / offline -> weryfikacja angielskiego + LanguageTool + lokalny Trener B1
+
+import { hasGeminiApiKey, evaluateWritingWithGemini } from './gemini.js';
 
 export const PASS_THRESHOLD = 70;
 
@@ -196,6 +195,20 @@ const POLISH_TRAPS = [
     badLabel: (m) => m[0],
     suggestion: 'szyk twierdzący po „when/where”',
     message: 'W pytaniu pośrednim po „Could you tell me / Do you know” używamy szyku twierdzącego (bez inwersji).'
+  },
+  {
+    id: 'scary_of',
+    regex: /\b(am|was|were|is|are|'m|'re)\s+(a\s+bit\s+|very\s+|really\s+|so\s+|quite\s+)?scary\s+of\b/i,
+    badLabel: (m) => m[0],
+    suggestion: 'was scared of (bałem się)',
+    message: '„I was scary” znaczy „byłem straszny / przerażałem innych”. Gdy Ty się czegoś boisz, używaj „scared of”.'
+  },
+  {
+    id: 'hanging_up_with',
+    regex: /\bhang(ing|s)?\s+up\s+with\b/i,
+    badLabel: (m) => m[0],
+    suggestion: 'hanging out with (spędzać czas) / called (zadzwoniłem)',
+    message: '„Hang up” oznacza rozłączyć rozmowę telefoniczną! Spotykanie się ze znajomymi to „hang out with”.'
   }
 ];
 
@@ -515,7 +528,7 @@ export async function checkWithLanguageTool(rawText, accent = 'en-GB') {
     const params = new URLSearchParams();
     params.set('text', text);
     params.set('language', accent === 'en-US' ? 'en-US' : 'en-GB');
-    params.set('disabledRules', 'WHITESPACE_RULE,CONSECUTIVE_SPACES');
+    params.set('disabledRules', 'WHITESPACE_RULE,CONSECUTIVE_SPACES,OXFORD_SPELLING_Z_NOT_S');
 
     const res = await fetch('https://api.languagetool.org/v2/check', {
       method: 'POST',
@@ -567,8 +580,10 @@ export async function checkWithLanguageTool(rawText, accent = 'en-GB') {
 }
 
 /**
- * Full B1 Evaluation (Async — runs local rubric + live LanguageTool when online).
- * Automatically determines PASS (>= 70/100 + English sanity + min length) vs NEEDS REVISION.
+ * Full B1 Evaluation (Async):
+ * 1) Fast offline English sanity guard (rejects empty / Polish / gibberish before spending API calls)
+ * 2) If user configured a Gemini API key in Opcje -> true Cambridge B1 AI Examiner (meaning, tenses, style, rewrite!)
+ * 3) Graceful fallback -> LanguageTool spelling/grammar + local B1 Coach
  */
 export async function evaluateWriting(mod, rawText, options = {}) {
   const { accent = 'en-GB', onlineCheck = true } = options;
@@ -587,6 +602,8 @@ export async function evaluateWriting(mod, rawText, options = {}) {
       wordCount,
       sentenceCount,
       wordStatus: wordCount === 0 ? 'empty' : 'invalid',
+      usedAiExaminer: false,
+      aiFallbackNotice: '',
       usedOnlineChecker: false,
       levelBadge: 'Do poprawy — najpierw napisz tekst po angielsku',
       rubric: {
@@ -600,7 +617,17 @@ export async function evaluateWriting(mod, rawText, options = {}) {
     };
   }
 
-  // 2. Run online LanguageTool spelling/grammar verifier if enabled
+  // 2. Primary Path: Real Cambridge B1 AI Examiner (Google Gemini BYOK)
+  let aiFallbackNotice = '';
+  if (onlineCheck && hasGeminiApiKey()) {
+    const aiRes = await evaluateWritingWithGemini(mod, text, { accent });
+    if (aiRes.ok && aiRes.evaluation) {
+      return aiRes.evaluation;
+    }
+    aiFallbackNotice = aiRes.error || 'Chwilowy brak połączenia z Gemini — użyto sprawdzacza zapasowego.';
+  }
+
+  // 3. Fallback Path: LanguageTool spelling/grammar + Local B1 Coach
   const lt = onlineCheck ? await checkWithLanguageTool(text, accent) : { available: false, matches: [] };
 
   const strengths = [];
@@ -777,6 +804,8 @@ export async function evaluateWriting(mod, rawText, options = {}) {
     wordCount,
     sentenceCount,
     wordStatus,
+    usedAiExaminer: false,
+    aiFallbackNotice,
     usedOnlineChecker: lt.available,
     levelBadge,
     rubric: {
