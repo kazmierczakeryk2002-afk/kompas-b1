@@ -333,6 +333,13 @@ function renderSettingsSection(root, nav, state) {
         <span class="row-title">Dodaj na ekran początkowy iPhone'a</span>
         <span class="chevron">${icon('chevronRight', 16)}</span>
       </button>
+      <button id="btn-force-refresh" class="list-row" type="button">
+        <div class="row-main">
+          <div class="row-title" style="color: var(--tint);">Sprawdź aktualizację i odśwież</div>
+          <div class="row-sub">Pobiera najnowszą wersję bez utraty postępów</div>
+        </div>
+        <span class="chevron">${icon('chevronRight', 16)}</span>
+      </button>
     </div>
 
     <!-- iOS Settings Style: AI Examiner (BYOK Gemini) -->
@@ -404,7 +411,7 @@ function renderSettingsSection(root, nav, state) {
         <span class="btn-danger-text">Wyzeruj wszystkie postępy</span>
       </button>
     </div>
-    <p class="section-footer" style="text-align: center;">Kompas B1 · v13</p>
+    <p class="section-footer" style="text-align: center;">Kompas B1 · v14</p>
   `;
 
   root.querySelectorAll('[data-set-accent]').forEach((btn) => {
@@ -436,6 +443,23 @@ function renderSettingsSection(root, nav, state) {
   });
 
   root.querySelector('#btn-settings-install')?.addEventListener('click', () => nav.openInstallGuide());
+
+  root.querySelector('#btn-force-refresh')?.addEventListener('click', async () => {
+    nav.toast('Sprawdzam aktualizację...');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      }
+    } catch {
+      // Proceed to reload regardless
+    }
+    window.location.reload();
+  });
 
   root.querySelector('#btn-settings-gemini')?.addEventListener('click', () => {
     openGeminiSetupModal(nav, () => renderSettingsSection(root, nav, getState()));

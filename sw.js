@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kompas-b1-v13';
+const CACHE_NAME = 'kompas-b1-v14';
 
 const APP_ASSETS = [
   './',
@@ -31,7 +31,20 @@ const APP_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all(
+          APP_ASSETS.map(async (assetUrl) => {
+            // Always bypass GitHub Pages 10-min HTTP disk cache on new SW install
+            const res = await fetch(assetUrl, { cache: 'no-cache' });
+            if (res && res.ok) {
+              await cache.put(assetUrl, res);
+            }
+          })
+        )
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -50,9 +63,10 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so updates arrive immediately when online, with seamless offline fallback
+  // Network-first with ETag revalidation (cache: 'no-cache') so GitHub Pages updates
+  // arrive immediately on iPhone instead of waiting out max-age=600 HTTP disk cache.
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();
@@ -60,6 +74,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

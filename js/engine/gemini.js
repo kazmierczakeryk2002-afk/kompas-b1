@@ -269,7 +269,10 @@ export async function discoverAvailableModels(apiKey, { timeoutMs = 8000 } = {})
 
 function buildPayloadForModel(model, basePayload, { stripThinking = false } = {}) {
   const lower = String(model || '').toLowerCase();
-  const needsLowThinking = !stripThinking && /^gemini-[3-9].*flash/i.test(lower) && !lower.includes('lite');
+  const needsLowThinking =
+    !stripThinking &&
+    !lower.includes('lite') &&
+    (/^gemini-[3-9].*flash/i.test(lower) || lower === 'gemini-flash-latest');
   if (!needsLowThinking) return basePayload;
 
   return {
