@@ -281,6 +281,28 @@ export function saveWritingDraft(moduleId, text) {
   saveState();
 }
 
+export function saveWritingEvaluation(moduleId, score, passed) {
+  const key = String(moduleId);
+  const prevMeta = state.writingMeta?.[key] || {};
+  const bestScore =
+    typeof prevMeta.bestScore === 'number' ? Math.max(prevMeta.bestScore, score) : score;
+  state = {
+    ...state,
+    writingMeta: {
+      ...(state.writingMeta || {}),
+      [key]: {
+        ...prevMeta,
+        lastScore: score,
+        bestScore,
+        lastPassed: Boolean(passed),
+        checkedAt: Date.now(),
+        updatedAt: prevMeta.updatedAt || Date.now()
+      }
+    }
+  };
+  saveState();
+}
+
 export function getSavedWritings() {
   const list = [];
   for (const mod of MODULES) {
@@ -295,6 +317,8 @@ export function getSavedWritings() {
       text,
       wordCount,
       done,
+      lastScore: typeof meta.lastScore === 'number' ? meta.lastScore : null,
+      bestScore: typeof meta.bestScore === 'number' ? meta.bestScore : null,
       updatedAt: meta.updatedAt || meta.completedAt || 0,
       completedAt: meta.completedAt || 0
     });

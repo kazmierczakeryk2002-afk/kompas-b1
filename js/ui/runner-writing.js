@@ -5,12 +5,14 @@ import {
   getModuleCompletion,
   markModuleStepDone,
   saveWritingDraft,
+  saveWritingEvaluation,
   getSavedWritings,
   formatRelativeTime
 } from '../engine/state.js';
 import {
+  PASS_THRESHOLD,
   countWritingWords,
-  analyzeWriting,
+  evaluateWriting,
   buildAiReviewPrompt
 } from '../engine/writing-coach.js';
 import { speakText, stopSpeaking } from '../engine/audio.js';
@@ -64,7 +66,7 @@ function openPromptCopyFallbackModal(nav, promptText) {
 }
 
 // ============================================================================
-// B1 WRITING LAB (2-Stage Flow: Edit <-> Review + Local B1 Coach + 1-Tap AI Prompt)
+// B1 WRITING LAB (Real 70/100 Pass Gate — Auto-Passes ONLY when text qualifies!)
 // ============================================================================
 export function renderB1TaskRunner(container, nav, mod, params = {}) {
   const task = mod.b1Task;
@@ -75,7 +77,9 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
       ? 'review'
       : 'edit';
   let showModel = false;
-  let justCompleted = false;
+  let isChecking = false;
+  let lastEvaluation = null;
+  let justPassedNow = false;
   const checked = new Set();
 
   function getWordStatus(words) {
@@ -89,9 +93,58 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
     return task.wordTarget && words >= task.wordTarget.min && words <= task.wordTarget.max;
   }
 
+  async function runEvaluation({ allowAutoPass = true } = {}) {
+    if (isChecking) return;
+    stopSpeaking();
+    saveWritingDraft(mod.id, draft);
+
+    if (countWritingWords(draft) === 0) {
+      nav.toast('Napisz najpierw odpowiedź po angielsku');
+      container.querySelector('#b1-writing-input')?.focus();
+      return;
+    }
+
+    isChecking = true;
+    const btn = container.querySelector('#btn-evaluate-writing');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Sprawdzam tekst i gramatykę...';
+    }
+
+    const res = await evaluateWriting(mod, draft, {
+      accent: getState().voiceAccent || 'en-GB',
+      onlineCheck: true
+    });
+
+    isChecking = false;
+    lastEvaluation = res;
+    justPassedNow = false;
+
+    const wasDoneBefore = Boolean(getModuleStepState(mod.id).b1task);
+    saveWritingEvaluation(mod.id, res.score, res.passed);
+
+    if (allowAutoPass && res.passed) {
+      markModuleStepDone(mod.id, 'b1task', `Zadanie B1 (${res.score}/100) · ${mod.code}`, 6);
+      justPassedNow = !wasDoneBefore;
+      const comp = getModuleCompletion(mod.id);
+      if (comp.waitingForSpeaking && !wasDoneBefore) {
+        nav.toast(`Zaliczono (${res.score}/100)! Cicha część ${mod.code} gotowa`);
+      } else {
+        nav.toast(`Zaliczono! Wynik: ${res.score}/100`);
+      }
+    } else if (allowAutoPass && !res.passed) {
+      nav.toast(`Wynik ${res.score}/100 — popraw zaznaczone punkty (min. ${PASS_THRESHOLD})`);
+    }
+
+    stage = 'review';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    drawReview();
+  }
+
   function drawEdit() {
     const words = countWritingWords(draft);
     const savedCount = getSavedWritings().length;
+    const prevMeta = getState().writingMeta?.[String(mod.id)];
 
     container.innerHTML = `
       <div class="view-enter">
@@ -125,7 +178,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
         >${esc(draft)}</textarea>
 
         <div class="section-header">
-          <span class="section-label">Check-lista B1</span>
+          <span class="section-label">Na co patrzy sprawdzacz B1</span>
         </div>
         <div class="group">
           ${task.checklist
@@ -141,7 +194,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
         </div>
 
         <div class="section-header">
-          <span class="section-label">Wzorzec B1</span>
+          <span class="section-label">Wzorzec B1 (podgląd)</span>
           <button id="btn-toggle-sample" class="section-action" type="button">${showModel ? 'Ukryj' : 'Podgląd'}</button>
         </div>
 
@@ -167,11 +220,13 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
         }
 
         <div class="stack-xs" style="margin-top: 18px;">
-          <button id="btn-review-writing" class="btn btn-full btn-primary" type="button">
-            Sprawdź mój tekst
+          <button id="btn-evaluate-writing" class="btn btn-full btn-primary" type="button">
+            Sprawdź i oceń (próg B1: ${PASS_THRESHOLD}/100)
           </button>
-          <p style="font-size: 0.78rem; color: var(--ink-tertiary); text-align: center; margin-top: 2px;">
-            Najpierw zobaczysz swój tekst i wskazówki Trenera B1 — dopiero potem zaliczysz zadanie.
+          <p style="font-size: 0.78rem; color: var(--ink-tertiary); text-align: center; margin-top: 2px; line-height: 1.4;">
+            Zadanie zalicza się automatycznie po przekroczeniu progu ${PASS_THRESHOLD}/100 pkt (język, gramatyka, długość i cel modułu).${
+              typeof prevMeta?.lastScore === 'number' ? ` Ostatni wynik: ${prevMeta.lastScore}/100.` : ''
+            }
           </p>
         </div>
       </div>
@@ -220,56 +275,128 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
       });
     });
 
-    container.querySelector('#btn-review-writing')?.addEventListener('click', () => {
-      stopSpeaking();
-      saveWritingDraft(mod.id, draft);
-      if (countWritingWords(draft) === 0) {
-        nav.toast('Napisz najpierw choć kilka zdań powyżej');
-        area?.focus();
-        return;
-      }
-      stage = 'review';
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      drawReview();
+    container.querySelector('#btn-evaluate-writing')?.addEventListener('click', () => {
+      runEvaluation({ allowAutoPass: true });
     });
   }
 
   function drawReview() {
-    const analysis = analyzeWriting(mod, draft);
+    if (!lastEvaluation) {
+      // Opened directly in review mode (e.g. from Moje teksty B1) — show crisp loading state & evaluate automatically
+      container.innerHTML = `
+        <div class="view-enter">
+          <div class="back-bar">
+            <button id="btn-back-to-edit" class="back-btn" type="button">${icon('chevronLeft', 20)} Popraw tekst</button>
+            <span class="session-counter">${esc(mod.code)} · Przegląd</span>
+          </div>
+          <div class="group group-pad" style="text-align: center; padding: 28px 16px;">
+            <p style="font-size: 0.92rem; color: var(--ink-secondary);">Sprawdzam Twój zapisany tekst i gramatykę...</p>
+          </div>
+        </div>
+      `;
+      runEvaluation({ allowAutoPass: !alreadyDone });
+      return;
+    }
+
+    const ev = lastEvaluation;
     const isDone = Boolean(getModuleStepState(mod.id).b1task);
     const comp = getModuleCompletion(mod.id);
     const savedCount = getSavedWritings().length;
+    const rubricList = Object.values(ev.rubric || {});
 
     container.innerHTML = `
       <div class="view-enter">
         <div class="back-bar">
           <button id="btn-back-to-edit" class="back-btn" type="button">${icon('chevronLeft', 20)} Popraw tekst</button>
-          <span class="session-counter">${esc(mod.code)} · Przegląd</span>
+          <span class="session-counter">${esc(mod.code)} · Wynik B1</span>
         </div>
 
-        <h1 class="large-title" style="font-size: 1.38rem; margin-bottom: 6px;">${esc(analysis.levelBadge)}</h1>
-        <p style="font-size: 0.85rem; color: var(--ink-tertiary); margin-bottom: 12px;">
-          ${esc(task.title)} · <span class="tabular">${plPlural(analysis.wordCount, 'słowo', 'słowa', 'słów')}</span> · ${plPlural(analysis.sentenceCount, 'zdanie', 'zdania', 'zdań')}
-        </p>
+        <!-- Score & Real Pass Gate Card -->
+        <section class="group group-pad" id="writing-score-card">
+          <div class="score-hero">
+            <div>
+              <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: ${ev.passed ? 'var(--green-ink)' : 'var(--orange-ink)'};">
+                ${ev.passed ? 'Zaliczono automatycznie' : `Wymaga poprawy (próg: ${ev.passThreshold}/100)`}
+              </div>
+              <h1 style="font-family: var(--font-display); font-size: 1.24rem; font-weight: 700; margin-top: 3px; line-height: 1.25;">
+                ${esc(ev.levelBadge)}
+              </h1>
+            </div>
+            <div class="score-big ${ev.passed ? 'is-pass' : 'is-fail'}">${ev.score}<span style="font-size: 0.95rem; font-weight: 500; opacity: 0.72;">/100</span></div>
+          </div>
 
-        ${
-          isDone
-            ? `
-          <div class="feedback-strip ok" style="margin-bottom: 12px;">
-            <strong>${justCompleted ? 'Zapisano i zaliczono!' : 'Zadanie B1 zaliczone.'}</strong>
+          <div class="rubric-grid">
+            ${rubricList
+              .map((r) => {
+                const pct = r.max ? Math.round((r.score / r.max) * 100) : 0;
+                const barCls = pct >= 75 ? 'is-done' : pct >= 50 ? '' : 'is-warn';
+                return `
+                  <div>
+                    <div class="rubric-head">
+                      <span>${esc(r.label)}</span>
+                      <strong>${r.score}/${r.max}</strong>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill ${barCls}" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+
+          <p style="font-size: 0.74rem; color: var(--ink-tertiary); margin-top: 10px; line-height: 1.38;">
             ${
-              comp.waitingForSpeaking
-                ? ` Część cicha ${mod.code} gotowa (70%) — mówienie czeka w kolejce domowej. Zawsze możesz tu wrócić w „Moje teksty B1”.`
-                : ' Twój tekst jest bezpiecznie zapisany w „Moje teksty B1” — możesz go kiedykolwiek poprawić.'
+              ev.usedOnlineChecker
+                ? 'Sprawdzono: korektor pisowni i gramatyki (LanguageTool) + lokalny Trener B1.'
+                : 'Sprawdzono w trybie offline (lokalny Trener B1 + weryfikacja języka angielskiego).'
             }
+            ${
+              ev.passed && comp.waitingForSpeaking
+                ? ` Część cicha ${mod.code} gotowa (70%) — mówienie czeka w domu.`
+                : ''
+            }
+          </p>
+        </section>
+
+        <!-- Issues to fix (Shown FIRST when not yet passed, so user knows exactly what to fix!) -->
+        ${
+          !ev.passed && ev.issues.length
+            ? `
+          <div class="section-header">
+            <span class="section-label">Co poprawić, żeby zaliczyć (min. ${ev.passThreshold} pkt)</span>
+          </div>
+          <div class="group" id="writing-issues-group">
+            ${ev.issues
+              .map(
+                (iss) => `
+              <div class="list-row" style="align-items: flex-start;">
+                <span class="ios-check is-warn" style="width: 20px; height: 20px; margin-top: 1px;">${icon('alert', 12)}</span>
+                <div class="row-main">
+                  ${
+                    iss.bad
+                      ? `
+                    <div class="fix-chip-row">
+                      <span class="fix-bad">${esc(iss.bad)}</span>
+                      ${iss.suggestion ? `<span>→</span><span class="fix-good">${esc(iss.suggestion)}</span>` : ''}
+                    </div>
+                  `
+                      : ''
+                  }
+                  <div style="font-size: 0.86rem; color: var(--ink-secondary); line-height: 1.44;">${esc(iss.message)}</div>
+                </div>
+              </div>
+            `
+              )
+              .join('')}
           </div>
         `
             : ''
         }
 
-        <!-- 1. User's Written Text (Preserved in full!) -->
-        <div class="section-header" style="margin-top: 6px;">
-          <span class="section-label">Twój napisany tekst</span>
+        <!-- User's Written Text (Preserved in full!) -->
+        <div class="section-header">
+          <span class="section-label">Twój napisany tekst (${plPlural(ev.wordCount, 'słowo', 'słowa', 'słów')})</span>
           <button id="btn-inline-edit" class="section-action" type="button">Edytuj</button>
         </div>
         <div class="group group-pad stack-sm">
@@ -287,58 +414,70 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
           </div>
         </div>
 
-        <!-- 2. Local B1 Coach Feedback (Positive-First!) -->
-        <div class="section-header">
-          <span class="section-label">Co już działa dobrze</span>
-        </div>
-        <div class="group">
-          ${analysis.strengths
-            .map(
-              (s) => `
-            <div class="list-row" style="align-items: flex-start;">
-              <span class="ios-check is-done" style="width: 20px; height: 20px; margin-top: 1px;">${icon('check', 12)}</span>
-              <div class="row-main">
-                <div style="font-size: 0.88rem; color: var(--ink-primary); line-height: 1.42;">${esc(s)}</div>
-              </div>
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-
-        <div class="section-header">
-          <span class="section-label">Wskazówki na poziom B1</span>
-        </div>
-        <div class="group">
-          ${
-            analysis.tips.length
-              ? analysis.tips
-                  .map(
-                    (tip) => `
+        <!-- Positive-First Strengths -->
+        ${
+          ev.strengths.length
+            ? `
+          <div class="section-header">
+            <span class="section-label">Co wyszło dobrze</span>
+          </div>
+          <div class="group">
+            ${ev.strengths
+              .map(
+                (s) => `
               <div class="list-row" style="align-items: flex-start;">
-                <span class="ios-check is-warn" style="width: 20px; height: 20px; margin-top: 1px;">${icon('alert', 12)}</span>
+                <span class="ios-check is-done" style="width: 20px; height: 20px; margin-top: 1px;">${icon('check', 12)}</span>
                 <div class="row-main">
-                  <div style="font-size: 0.87rem; color: var(--ink-secondary); line-height: 1.44;">${esc(tip)}</div>
+                  <div style="font-size: 0.87rem; color: var(--ink-primary); line-height: 1.42;">${esc(s)}</div>
                 </div>
               </div>
             `
-                  )
-                  .join('')
-              : `
-            <div class="list-row">
-              <div class="row-main">
-                <div style="font-size: 0.88rem; color: var(--green-ink); font-weight: 500;">
-                  Lokalny trener nie znalazł typowych polskich kalek ani braków w tym tekście!
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+
+        <!-- Optional bonus tips if already passed with room to improve -->
+        ${
+          ev.passed && ev.issues.length
+            ? `
+          <div class="section-header">
+            <span class="section-label">Jak podbić wynik jeszcze wyżej</span>
+          </div>
+          <div class="group">
+            ${ev.issues
+              .slice(0, 3)
+              .map(
+                (iss) => `
+              <div class="list-row" style="align-items: flex-start;">
+                <span class="ios-check is-warn" style="width: 20px; height: 20px; margin-top: 1px;">${icon('alert', 12)}</span>
+                <div class="row-main">
+                  ${
+                    iss.bad
+                      ? `
+                    <div class="fix-chip-row">
+                      <span class="fix-bad">${esc(iss.bad)}</span>
+                      ${iss.suggestion ? `<span>→</span><span class="fix-good">${esc(iss.suggestion)}</span>` : ''}
+                    </div>
+                  `
+                      : ''
+                  }
+                  <div style="font-size: 0.86rem; color: var(--ink-secondary); line-height: 1.44;">${esc(iss.message)}</div>
                 </div>
               </div>
-            </div>
-          `
-          }
-        </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
 
-        <!-- 3. 1-Tap Deep AI Examiner Prompt Copy -->
+        <!-- 1-Tap Deep AI Examiner Prompt Copy -->
         <div class="section-header">
-          <span class="section-label">Głębsza korekta (literówki i ocena PET)</span>
+          <span class="section-label">Głębsza korekta stylu (opcjonalnie)</span>
         </div>
         <div class="group">
           <button id="btn-copy-ai-prompt" class="list-row" type="button">
@@ -351,7 +490,7 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
           </button>
         </div>
 
-        <!-- 4. Model Answer Comparison -->
+        <!-- Model Answer Comparison -->
         <div class="section-header">
           <span class="section-label">Wzorzec B1 do porównania</span>
           <button id="btn-toggle-sample" class="section-action" type="button">${showModel ? 'Ukryj' : 'Pokaż wzór'}</button>
@@ -377,26 +516,26 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
             : ''
         }
 
-        <!-- Bottom Actions: Never forcibly ejects user! -->
+        <!-- Bottom Actions: ZERO self-marking button! Only real pass or edit & retry -->
         <div class="stack-xs" style="margin-top: 20px;">
           ${
-            !isDone
+            ev.passed || isDone
               ? `
-            <button id="btn-complete-b1task" class="btn btn-full btn-primary" type="button">
-              Zapisz i zalicz zadanie B1
-            </button>
-            <button id="btn-edit-again" class="btn btn-full btn-secondary" type="button">
-              Popraw jeszcze tekst
-            </button>
-          `
-              : `
             <button id="btn-go-today" class="btn btn-full btn-primary" type="button">
-              Przejdź do Dziś
+              ${justPassedNow ? 'Świetnie — wróć do Dziś' : 'Przejdź do Dziś'}
             </button>
             <div class="row-gap">
               <button id="btn-edit-again" class="btn btn-secondary" style="flex: 1;" type="button">Popraw tekst</button>
               <button id="btn-open-archive" class="btn btn-tinted" style="flex: 1;" type="button">Moje teksty (${savedCount})</button>
             </div>
+          `
+              : `
+            <button id="btn-edit-again" class="btn btn-full btn-primary" type="button">
+              Popraw tekst i sprawdź ponownie
+            </button>
+            <button id="btn-go-today" class="btn btn-full btn-plain" type="button">
+              Zapisz szkic i dokończ później
+            </button>
           `
           }
         </div>
@@ -446,21 +585,6 @@ export function renderB1TaskRunner(container, nav, mod, params = {}) {
       });
     });
 
-    container.querySelector('#btn-complete-b1task')?.addEventListener('click', () => {
-      stopSpeaking();
-      saveWritingDraft(mod.id, draft);
-      markModuleStepDone(mod.id, 'b1task', `Zadanie B1 · ${mod.code}`, 6);
-      justCompleted = true;
-      const updatedComp = getModuleCompletion(mod.id);
-      if (updatedComp.waitingForSpeaking) {
-        nav.toast(`Cicha część ${mod.code} gotowa! Mówienie czeka w domu`);
-      } else {
-        nav.toast(`Zadanie B1 (${mod.code}) zapisane i zaliczone`);
-      }
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      drawReview();
-    });
-
     container.querySelector('#btn-go-today')?.addEventListener('click', () => {
       stopSpeaking();
       nav.goTab('today');
@@ -493,7 +617,7 @@ export function renderMyWritingsArchive(container, nav) {
 
       <h1 class="large-title" style="font-size: 1.52rem; margin-bottom: 6px;">Moje teksty B1</h1>
       <p style="font-size: 0.86rem; color: var(--ink-tertiary); margin-bottom: 14px; line-height: 1.42;">
-        Tutaj wrócisz do wszystkiego, co napisałeś. Porównuj teksty po kilku tygodniach — najlepiej widać wtedy postęp.
+        Tutaj wrócisz do wszystkiego, co napisałeś. Porównuj wyniki i teksty po kilku tygodniach — najlepiej widać wtedy postęp.
       </p>
 
       <div class="section-header" style="margin-top: 6px;">
@@ -509,6 +633,7 @@ export function renderMyWritingsArchive(container, nav) {
                 ? item.text.replace(/\s+/g, ' ').slice(0, 96) + (item.text.length > 96 ? '…' : '')
                 : 'Zaliczone bez zapisanego tekstu — kliknij, żeby dopisać.';
               const timeStr = item.updatedAt ? ` · ${formatRelativeTime(item.updatedAt)}` : '';
+              const scoreStr = item.lastScore !== null ? `${item.lastScore}/100 · ` : '';
               return `
                 <button class="list-row indent-divider" data-open-writing="${item.module.id}" data-open-view="${item.text ? 'review' : 'edit'}" type="button">
                   <span class="ios-check ${item.done ? 'is-done' : 'is-warn'}">${item.done ? icon('check', 13) : icon('edit', 12)}</span>
@@ -517,7 +642,7 @@ export function renderMyWritingsArchive(container, nav) {
                     <div class="row-sub" style="margin-top: 3px; color: var(--ink-secondary);">${esc(preview)}</div>
                     <div class="row-sub" style="margin-top: 3px;">
                       <span style="color: ${item.done ? 'var(--green-ink)' : 'var(--orange-ink)'}; font-weight: 600;">
-                        ${item.done ? 'Zaliczone' : 'Szkic'}
+                        ${esc(scoreStr)}${item.done ? 'Zaliczone' : 'Do poprawy'}
                       </span>
                       · ${plPlural(item.wordCount, 'słowo', 'słowa', 'słów')}${esc(timeStr)}
                     </div>
