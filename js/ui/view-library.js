@@ -404,6 +404,7 @@ function renderSettingsSection(root, nav, state) {
         <span class="btn-danger-text">Wyzeruj wszystkie postępy</span>
       </button>
     </div>
+    <p class="section-footer" style="text-align: center;">Kompas B1 · v13</p>
   `;
 
   root.querySelectorAll('[data-set-accent]').forEach((btn) => {
@@ -696,14 +697,19 @@ export function openGeminiSetupModal(nav, onChanged = null) {
       });
 
       saveBtn?.addEventListener('click', async () => {
-        const val = String(input?.value || '').trim();
+        const val = String(input?.value || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
         if (val.length < 10) {
           showMsg('Wklej pełny klucz API z Google AI Studio (bez spacji).', false);
           return;
         }
+        msgEl?.classList.add('hidden');
         saveBtn.disabled = true;
-        saveBtn.textContent = 'Testuję połączenie z Gemini...';
-        const res = await testGeminiConnection(val);
+        saveBtn.textContent = 'Szukam szybkich modeli Gemini...';
+        const res = await testGeminiConnection(val, {
+          onStatus: (statusText) => {
+            if (saveBtn) saveBtn.textContent = statusText;
+          }
+        });
         saveBtn.disabled = false;
         saveBtn.textContent = 'Zapisz i przetestuj klucz';
 

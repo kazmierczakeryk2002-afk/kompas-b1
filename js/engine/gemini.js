@@ -4,16 +4,16 @@
 const GEMINI_KEY_STORAGE = 'kompas_b1_gemini_key_v1';
 const GEMINI_MODEL_STORAGE = 'kompas_b1_gemini_model_v1';
 
-// Aktualna lista darmowych modeli Flash jako bezpieczny fallback,
-// gdy endpoint ListModels nie zwróci listy (np. chwilowy błąd sieci).
+// Priorytet: najszybsze darmowe modele Flash-Lite (p50 ~1.1s, minimalne opóźnienie na telefonie),
+// dopiero potem pełne modele Flash (które domyślnie myślą po 13-30s).
 const DEFAULT_FALLBACK_MODELS = [
-  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite',
   'gemini-3.6-flash',
   'gemini-flash-latest',
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-  'gemini-flash-lite-latest',
-  'gemini-2.5-flash-lite'
+  'gemini-3.8-flash'
 ];
 
 const EXCLUDED_MODEL_RE =
@@ -21,9 +21,13 @@ const EXCLUDED_MODEL_RE =
 
 const PAID_OR_PRO_RE = /(argon|carbon|neon|-pro\b)/i;
 
+function sanitizeApiKey(raw) {
+  return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+}
+
 export function getGeminiApiKey() {
   try {
-    return String(localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    return sanitizeApiKey(localStorage.getItem(GEMINI_KEY_STORAGE) || '');
   } catch {
     return '';
   }
@@ -57,7 +61,7 @@ export function setGeminiModelName(modelName) {
 
 export function setGeminiApiKey(rawKey, preferredModel = null) {
   const prev = getGeminiApiKey();
-  const cleaned = String(rawKey || '').trim();
+  const cleaned = sanitizeApiKey(rawKey);
   try {
     if (!cleaned) {
       localStorage.removeItem(GEMINI_KEY_STORAGE);
@@ -81,7 +85,7 @@ export function clearGeminiApiKey() {
 }
 
 export function maskGeminiKey(key = getGeminiApiKey()) {
-  const k = String(key || '').trim();
+  const k = sanitizeApiKey(key);
   if (k.length < 10) return '';
   return `${k.slice(0, 6)}••••${k.slice(-4)}`;
 }
@@ -106,7 +110,7 @@ function mapGeminiError(status, apiMsg = '') {
     return 'Nieprawidłowy klucz API Gemini — sprawdź, czy skopiowałeś cały ciąg bez spacji.';
   }
   if (status === 401 || status === 403) {
-    return 'Klucz API został odrzucony (brak uprawnień lub wygasły klucz). Wygeneruj nowy w Google AI Studio.';
+    return 'Klucz API został odrzucony (brak uprawnień lub ograniczony projekt). Sprawdź klucz w Google AI Studio.';
   }
   if (status === 429) {
     return 'Przekroczono chwilowy limit darmowego planu Gemini — spróbuj ponownie za minutę.';
@@ -125,6 +129,10 @@ function mapGeminiError(status, apiMsg = '') {
   return apiMsg ? `Błąd Gemini (${status}): ${apiMsg.slice(0, 120)}` : `Błąd połączenia z Gemini (kod ${status}).`;
 }
 
+function isLiteModel(modelId) {
+  return /lite/i.test(String(modelId || ''));
+}
+
 function scoreModelCandidate(rawId) {
   const id = String(rawId || '')
     .trim()
@@ -133,9 +141,9 @@ function scoreModelCandidate(rawId) {
 
   const lower = id.toLowerCase();
 
-  // Rolling aliases are always safe free-tier bets
-  if (lower === 'gemini-flash-latest') return 385;
-  if (lower === 'gemini-flash-lite-latest') return 345;
+  // Rolling aliases
+  if (lower === 'gemini-flash-lite-latest') return 660;
+  if (lower === 'gemini-flash-latest') return 435;
 
   // Paid-only / Pro models go at the very end so free-tier keys never hit 429 first
   if (PAID_OR_PRO_RE.test(lower)) return 30;
@@ -149,17 +157,30 @@ function scoreModelCandidate(rawId) {
   const isPreviewOrExp = /(preview|exp)/i.test(lower);
   const isDatedOrNumbered = /(-\d{3,}|-\d{2}-\d{2})/.test(lower);
 
-  if (major >= 3 && isFlash) {
-    let score = major * 100 + minor * 10;
-    if (isPreviewOrExp) score += 10;
-    else if (isLite) score += 25;
-    else score += 40;
-    if (isDatedOrNumbered) score -= 5;
+  // Interactive mobile grading prioritizes ultra-fast Flash-Lite (~1.1s p50) over
+  // heavier thinking Flash models (which can take 13-40s TTFB on Free Tier).
+  if (major >= 3 && isFlash && isLite) {
+    let score = 500 + major * 50 + minor * 5;
+    if (isPreviewOrExp) score -= 15;
+    if (isDatedOrNumbered) score -= 3;
     return score;
   }
 
-  // Gemini 2.5 Flash-Lite remains active; older 2.x models are legacy fallbacks only
-  if (lower === 'gemini-2.5-flash-lite') return 240;
+  // Gemini 2.5 Flash-Lite remains active & fast (~1s)
+  if (lower === 'gemini-2.5-flash-lite') return 520;
+  if (lower.startsWith('gemini-2.5-flash-lite')) return 510;
+
+  // Full Flash 3.x+ models (strong backup with LOW thinking level)
+  if (major >= 3 && isFlash && !isLite) {
+    let score = 250 + major * 50 + minor * 5;
+    // Prefer 3.6 Flash slightly ahead of 3.8 Flash while 3.8 has high TTFB spikes
+    if (lower === 'gemini-3.6-flash') score += 15;
+    if (isPreviewOrExp) score -= 15;
+    if (isDatedOrNumbered) score -= 3;
+    return score;
+  }
+
+  // Older 2.x non-lite Flash models (deprecated for new keys)
   if (major === 2 && isFlash) return 120;
 
   if (isFlash) return 180;
@@ -167,8 +188,8 @@ function scoreModelCandidate(rawId) {
 }
 
 /**
- * Filters and ranks raw Gemini model IDs so the fastest/newest free-tier Flash
- * models are always tried first and media/embedding/retired models are skipped.
+ * Filters and ranks raw Gemini model IDs so the fastest free-tier Flash-Lite
+ * models are always tried first, followed by Flash models, skipping media/embedding.
  */
 export function rankGeminiModels(rawModelIds = []) {
   const seen = new Set();
@@ -188,10 +209,9 @@ export function rankGeminiModels(rawModelIds = []) {
 
 /**
  * Queries Google's ListModels endpoint with the user's own API key to dynamically
- * discover the exact text models enabled for their project (future-proof against
- * model retirements and renames).
+ * discover the exact text models enabled for their project.
  */
-export async function discoverAvailableModels(apiKey, { timeoutMs = 10000 } = {}) {
+export async function discoverAvailableModels(apiKey, { timeoutMs = 8000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -247,6 +267,20 @@ export async function discoverAvailableModels(apiKey, { timeoutMs = 10000 } = {}
   }
 }
 
+function buildPayloadForModel(model, basePayload, { stripThinking = false } = {}) {
+  const lower = String(model || '').toLowerCase();
+  const needsLowThinking = !stripThinking && /^gemini-[3-9].*flash/i.test(lower) && !lower.includes('lite');
+  if (!needsLowThinking) return basePayload;
+
+  return {
+    ...basePayload,
+    generationConfig: {
+      ...(basePayload.generationConfig || {}),
+      thinkingConfig: { thinkingLevel: 'LOW' }
+    }
+  };
+}
+
 function extractAnswerText(data) {
   const parts = data?.candidates?.[0]?.content?.parts || [];
   // On thinking-enabled Gemini 3.x / 2.5 models, skip internal thought parts
@@ -299,20 +333,63 @@ function mergeUniqueModels(...lists) {
   return out;
 }
 
-async function callGemini(apiKey, payload, { expectJson = true, timeoutMs = 24000, forceDiscover = false } = {}) {
+async function fetchGenerateContent(apiKey, model, payload, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    const data = await res.json().catch(() => null);
+    return { res, data, err: null };
+  } catch (err) {
+    clearTimeout(timer);
+    return { res: null, data: null, err };
+  }
+}
+
+async function callGemini(
+  apiKey,
+  basePayload,
+  { expectJson = true, liteTimeoutMs = 18000, fullTimeoutMs = 28000, forceDiscover = false, onStatus = null } = {}
+) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { ok: false, status: 0, error: mapGeminiError(0) };
   }
 
+  const notify = (msg) => {
+    if (typeof onStatus === 'function') {
+      try {
+        onStatus(msg);
+      } catch {
+        // Ignore UI callback issues
+      }
+    }
+  };
+
   const cachedModel = getGeminiModelName();
   let discoveredAlready = false;
   let candidates = [];
+  const trace = [];
 
   if (forceDiscover) {
-    const disc = await discoverAvailableModels(apiKey);
+    notify('Szukam szybkich modeli Gemini...');
+    const disc = await discoverAvailableModels(apiKey, { timeoutMs: 8000 });
     discoveredAlready = true;
     if (disc.authError) {
       return { ok: false, status: disc.status, error: disc.error };
+    }
+    if (!disc.ok) {
+      trace.push(`lista: ${disc.status || 'timeout'}`);
     }
     candidates = mergeUniqueModels(disc.models, DEFAULT_FALLBACK_MODELS);
   } else {
@@ -321,7 +398,6 @@ async function callGemini(apiKey, payload, { expectJson = true, timeoutMs = 2400
 
   const tried = new Set();
   let attempts = 0;
-  let timeoutCount = 0;
   const maxAttempts = 5;
   let lastError = 'Nie udało się połączyć z Gemini.';
   let lastStatus = 0;
@@ -330,7 +406,7 @@ async function callGemini(apiKey, payload, { expectJson = true, timeoutMs = 2400
     let model = candidates.find((m) => !tried.has(m));
 
     if (!model && !discoveredAlready) {
-      const disc = await discoverAvailableModels(apiKey);
+      const disc = await discoverAvailableModels(apiKey, { timeoutMs: 8000 });
       discoveredAlready = true;
       if (disc.authError) {
         return { ok: false, status: disc.status, error: disc.error };
@@ -343,112 +419,111 @@ async function callGemini(apiKey, payload, { expectJson = true, timeoutMs = 2400
 
     tried.add(model);
     attempts += 1;
+    notify(`Łączę z ${model}...`);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timeoutMs = isLiteModel(model) ? liteTimeoutMs : fullTimeoutMs;
+    let payload = buildPayloadForModel(model, basePayload);
+    let { res, data, err } = await fetchGenerateContent(apiKey, model, payload, timeoutMs);
 
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-      clearTimeout(timer);
-
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        lastStatus = res.status;
-        const apiMsg = data?.error?.message || '';
-        lastError = mapGeminiError(res.status, apiMsg);
-
-        if (isAuthStatus(res.status, apiMsg)) {
-          return { ok: false, status: res.status, error: lastError };
-        }
-
-        // If cached model disappeared (404), drop it and refresh from ListModels
-        if (res.status === 404 && model === cachedModel && apiKey === getGeminiApiKey()) {
-          setGeminiModelName('');
-        }
-
-        if ((res.status === 404 || res.status === 429 || res.status === 503) && !discoveredAlready) {
-          const disc = await discoverAvailableModels(apiKey);
-          discoveredAlready = true;
-          if (disc.authError) {
-            return { ok: false, status: disc.status, error: disc.error };
-          }
-          // Prepend newly discovered models so we immediately try a verified live model
-          candidates = mergeUniqueModels(disc.models, candidates);
-        }
-
-        if (res.status === 404 || res.status === 429 || res.status === 503 || res.status === 400) {
-          continue;
-        }
-        return { ok: false, status: res.status, error: lastError };
+    // If a model rejected thinkingConfig with HTTP 400, immediately retry once without it
+    if (res && !res.ok && res.status === 400 && payload !== basePayload) {
+      const msgLower = String(data?.error?.message || '').toLowerCase();
+      if (msgLower.includes('thinking')) {
+        payload = buildPayloadForModel(model, basePayload, { stripThinking: true });
+        ({ res, data, err } = await fetchGenerateContent(apiKey, model, payload, timeoutMs));
       }
+    }
 
-      const rawText = extractAnswerText(data);
-      if (!rawText) {
-        lastError = 'Gemini zwrócił pustą odpowiedź — próbuję innego modelu.';
-        continue;
-      }
-
-      if (expectJson) {
-        try {
-          const parsed = extractJsonObject(rawText);
-          if (apiKey === getGeminiApiKey()) setGeminiModelName(model);
-          return { ok: true, model, data: parsed };
-        } catch {
-          lastError = 'Gemini zwrócił niepełną odpowiedź JSON — spróbuj ponownie.';
-          continue;
-        }
-      }
-
-      if (apiKey === getGeminiApiKey()) setGeminiModelName(model);
-      return { ok: true, model, text: rawText };
-    } catch (err) {
-      clearTimeout(timer);
+    if (err) {
       if (err?.name === 'AbortError') {
         lastStatus = 0;
+        trace.push(`${model}: timeout`);
         lastError = 'Przekroczono czas odpowiedzi Gemini — spróbuj ponownie.';
-        timeoutCount += 1;
-        // Allow one retry on a faster fallback model (e.g. Flash-Lite) before giving up
-        if (timeoutCount < 2) continue;
-        break;
+        continue;
       }
       lastStatus = 0;
+      trace.push(`${model}: sieć`);
       lastError = mapGeminiError(0);
       break;
     }
+
+    if (!res.ok) {
+      lastStatus = res.status;
+      const apiMsg = data?.error?.message || '';
+      trace.push(`${model}: ${res.status}`);
+      lastError = mapGeminiError(res.status, apiMsg);
+
+      if (isAuthStatus(res.status, apiMsg)) {
+        return { ok: false, status: res.status, error: lastError };
+      }
+
+      // If cached model disappeared (404), drop it and refresh from ListModels
+      if (res.status === 404 && model === cachedModel && apiKey === getGeminiApiKey()) {
+        setGeminiModelName('');
+      }
+
+      if ((res.status === 404 || res.status === 429 || res.status === 503) && !discoveredAlready) {
+        const disc = await discoverAvailableModels(apiKey, { timeoutMs: 8000 });
+        discoveredAlready = true;
+        if (disc.authError) {
+          return { ok: false, status: disc.status, error: disc.error };
+        }
+        candidates = mergeUniqueModels(disc.models, candidates);
+      }
+
+      if (res.status === 404 || res.status === 429 || res.status === 503 || res.status === 400) {
+        continue;
+      }
+      return { ok: false, status: res.status, error: lastError };
+    }
+
+    const rawText = extractAnswerText(data);
+    if (!rawText) {
+      trace.push(`${model}: pusty`);
+      lastError = 'Gemini zwrócił pustą odpowiedź — spróbuj ponownie.';
+      continue;
+    }
+
+    if (expectJson) {
+      try {
+        const parsed = extractJsonObject(rawText);
+        if (apiKey === getGeminiApiKey()) setGeminiModelName(model);
+        return { ok: true, model, data: parsed };
+      } catch {
+        trace.push(`${model}: json`);
+        lastError = 'Gemini zwrócił niepełną odpowiedź JSON — spróbuj ponownie.';
+        continue;
+      }
+    }
+
+    if (apiKey === getGeminiApiKey()) setGeminiModelName(model);
+    return { ok: true, model, text: rawText };
   }
 
-  return { ok: false, status: lastStatus, error: lastError };
+  const traceNote = trace.length ? ` (${trace.slice(0, 4).join(', ')})` : '';
+  return { ok: false, status: lastStatus, error: `${lastError}${traceNote}` };
 }
 
 /**
  * Verifies a user-provided Gemini API key by discovering live models enabled for
- * that key and sending a minimal, universal generateContent ping.
+ * that key and testing the fastest free-tier Flash-Lite model first (~1-2s).
  */
-export async function testGeminiConnection(apiKey = getGeminiApiKey()) {
-  const cleaned = String(apiKey || '').trim();
+export async function testGeminiConnection(apiKey = getGeminiApiKey(), { onStatus = null } = {}) {
+  const cleaned = sanitizeApiKey(apiKey);
   if (cleaned.length < 10) {
     return { ok: false, error: 'Wklej pełny klucz API z Google AI Studio.' };
   }
 
-  // Deliberately omit temperature, responseSchema, and tight maxOutputTokens so
-  // every Gemini 2.5 / 3.x / 4.x thinking model answers cleanly in ~1-3s.
   const payload = {
     contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }]
   };
 
   const res = await callGemini(cleaned, payload, {
     expectJson: false,
-    timeoutMs: 14000,
-    forceDiscover: true
+    liteTimeoutMs: 10000,
+    fullTimeoutMs: 15000,
+    forceDiscover: true,
+    onStatus
   });
   if (!res.ok) return { ok: false, error: res.error };
   return { ok: true, model: res.model };
@@ -509,8 +584,6 @@ export async function evaluateWritingWithGemini(mod, rawText, { accent = 'en-GB'
     `STUDENT TEXT:\n"""\n${text}\n"""`
   ].join('\n');
 
-  // Avoid deprecated temperature & responseSchema (which triggers severe TTFB latency
-  // on Gemini 3.8 Flash); responseMimeType: application/json stays fast (2-5s) and clean.
   const payload = {
     systemInstruction: {
       parts: [{ text: systemPrompt }]
@@ -528,7 +601,8 @@ export async function evaluateWritingWithGemini(mod, rawText, { accent = 'en-GB'
 
   const res = await callGemini(apiKey, payload, {
     expectJson: true,
-    timeoutMs: 25000,
+    liteTimeoutMs: 22000,
+    fullTimeoutMs: 32000,
     forceDiscover: false
   });
   if (!res.ok) return res;
