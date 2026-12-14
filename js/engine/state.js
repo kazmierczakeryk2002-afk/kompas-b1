@@ -13,6 +13,7 @@ export function createDefaultState() {
   return {
     version: 1,
     mode: 'work', // 'work' (cichy, przerywalny) | 'home' (audio, mówienie)
+    flashcardMode: 'mix', // 'mix' (progresywny SRS) | 'flip' (szybkie) | 'type' (pisanie)
     theme: 'light',
     voiceAccent: 'en-GB',
     voiceRate: 0.9,

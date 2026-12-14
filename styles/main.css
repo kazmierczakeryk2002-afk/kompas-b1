@@ -1509,6 +1509,227 @@ a.list-row:active {
   font-weight: 600;
 }
 
+/* ==========================================================================
+   Progressive Flashcard Typing (Cloze Blanks + Full-Sentence Word Diff)
+   ========================================================================== */
+.card-stage-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--tint);
+  background: var(--tint-soft);
+}
+
+.card-stage-tag.is-full {
+  color: var(--green-ink);
+  background: var(--green-soft);
+}
+
+.card-stage-tag.is-flip {
+  color: var(--ink-secondary);
+  background: var(--bg-fill);
+}
+
+.cloze-preview {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--separator);
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 600;
+  line-height: 1.56;
+  color: var(--ink-primary);
+}
+
+.cloze-slot {
+  display: inline-block;
+  min-width: 58px;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border-radius: 7px;
+  border-bottom: 2px solid var(--tint);
+  background: var(--tint-soft);
+  color: var(--tint);
+  font-weight: 700;
+  text-align: center;
+  vertical-align: baseline;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cloze-slot.is-filled {
+  color: var(--ink-primary);
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+}
+
+.cloze-slot.is-ok {
+  border-bottom-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.cloze-slot.is-almost {
+  border-bottom-color: var(--orange);
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+}
+
+.cloze-slot.is-bad {
+  border-bottom-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.cloze-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cloze-field-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-tertiary);
+  padding-left: 2px;
+}
+
+/* 16px font prevents iOS Safari automatic viewport zoom on focus */
+.cloze-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1.5px solid var(--separator-strong, var(--separator));
+  background: var(--bg-surface-secondary);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.cloze-input:focus {
+  outline: none;
+  border-color: var(--tint);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--tint-soft);
+}
+
+.cloze-input::placeholder {
+  color: var(--ink-tertiary);
+  font-weight: 400;
+}
+
+.card-type-area {
+  width: 100%;
+  min-height: 82px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--separator-strong, var(--separator));
+  background: var(--bg-surface-secondary);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.44;
+  resize: vertical;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.card-type-area:focus {
+  outline: none;
+  border-color: var(--tint);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--tint-soft);
+}
+
+.card-type-area::placeholder {
+  color: var(--ink-tertiary);
+  font-weight: 400;
+}
+
+.typing-result-box {
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--separator);
+  background: var(--bg-surface-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.typing-result-box.is-ok {
+  background: var(--green-soft);
+  border-color: color-mix(in srgb, var(--green) 28%, transparent);
+}
+
+.typing-result-box.is-almost {
+  background: var(--orange-soft);
+  border-color: color-mix(in srgb, var(--orange) 30%, transparent);
+}
+
+.typing-result-box.is-bad {
+  background: var(--red-soft);
+  border-color: color-mix(in srgb, var(--red) 26%, transparent);
+}
+
+.typing-result-head {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.typing-result-box.is-ok .typing-result-head { color: var(--green-ink); }
+.typing-result-box.is-almost .typing-result-head { color: var(--orange-ink); }
+.typing-result-box.is-bad .typing-result-head { color: var(--red); }
+
+.diff-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: baseline;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.diff-tok {
+  padding: 1px 4px;
+  border-radius: 5px;
+}
+
+.diff-tok.is-match {
+  color: var(--ink-primary);
+}
+
+.diff-tok.is-diff {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+  font-weight: 600;
+}
+
+.diff-tok.is-miss {
+  background: var(--green-soft);
+  color: var(--green-ink);
+  font-weight: 600;
+}
+
+.rating-btn.is-suggested {
+  border-width: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.rating-btn.rate-again.is-suggested { border-color: var(--red); }
+.rating-btn.rate-hard.is-suggested { border-color: var(--orange); }
+.rating-btn.rate-good.is-suggested { border-color: var(--green); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

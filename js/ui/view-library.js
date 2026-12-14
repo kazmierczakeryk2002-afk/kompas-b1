@@ -411,7 +411,7 @@ function renderSettingsSection(root, nav, state) {
         <span class="btn-danger-text">Wyzeruj wszystkie postępy</span>
       </button>
     </div>
-    <p class="section-footer" style="text-align: center;">Kompas B1 · v14</p>
+    <p class="section-footer" style="text-align: center;">Kompas B1 · v15</p>
   `;
 
   root.querySelectorAll('[data-set-accent]').forEach((btn) => {
